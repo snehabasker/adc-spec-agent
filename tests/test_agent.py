@@ -6,21 +6,21 @@ import pytest
 
 from adcagent.agent.fake import ScriptedClient, _block_text, _block_tool, _response, size_and_propose_script
 from adcagent.agent.loop import run_agent
-from adcagent.agent.prompts import PROMPT_VERSION, SYSTEM, TOOLS
+from adcagent.agent.prompts import PROMPT_VERSION, system_prompt, tools
 from adcagent.agent.tools import Session
 from adcagent.evaluate import grade, load_cases
 
-PINNED = {"2": "7b1a44fa84736b4b"}
+PINNED = {"3": "c3e111e393d7fd9f"}
 IOT = {"signal_bandwidth_hz": 50e3, "dynamic_range_db": 62, "power_budget_w": 20e-6}
 
 
 def test_prompt_changes_require_a_version_bump():
-    digest = hashlib.sha256((SYSTEM + json.dumps(TOOLS, sort_keys=True)).encode()).hexdigest()[:16]
+    digest = hashlib.sha256((system_prompt() + json.dumps(tools(), sort_keys=True)).encode()).hexdigest()[:16]
     assert PINNED.get(PROMPT_VERSION) == digest, "prompt or tools changed: bump PROMPT_VERSION and pin the new hash"
 
 
 def test_strict_tools_have_closed_schemas():
-    for t in TOOLS:
+    for t in tools():
         if t.get("strict"):
             schema = t["input_schema"]
             assert schema["additionalProperties"] is False

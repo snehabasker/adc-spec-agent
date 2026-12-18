@@ -8,6 +8,8 @@ import math
 from dataclasses import dataclass, field
 
 from adcagent.formulas import CALCULATORS
+from adcagent.history import DesignDB, transfer_designs
+from adcagent.knowledge import KnowledgeBase
 from adcagent.optimize import VERIFY_MARGIN_DB, VERIFY_SEEDS, Problem, optimize
 from adcagent.sim.dsm import DsmDesign
 from adcagent.sim.sar import SarDesign
@@ -37,6 +39,9 @@ class Session:
     proposals: list[dict] = field(default_factory=list)
     trace: list[dict] = field(default_factory=list)
     max_budget: int = 120
+    knowledge: KnowledgeBase | None = None  # search_history
+    history_db: DesignDB | None = None  # warm_start
+    _n_optimize: int = 0
 
     # -- dispatch --------------------------------------------------------------------------
     def dispatch(self, name: str, args: dict) -> tuple[str, bool]:
@@ -114,16 +119,39 @@ class Session:
         self.designs[design_id] = {"req_id": req_id, **entry}
         return {"design_id": design_id, "required_dr_db": problem.req.required_dr_db, **entry}
 
-    def tool_optimize_design(self, req_id: str, method: str, budget: int) -> dict:
+    def tool_search_history(self, query: str, k: int = 5) -> dict:
+        if self.knowledge is None:
+            raise ToolError("no design history is configured for this session")
+        hits = self.knowledge.search(query, k=max(1, min(int(k), 10)))
+        return {"query": query, "results": hits,
+                "note": "Rejection notes from designers are constraints for this product line."
+                if hits else "No matching history."}
+
+    def tool_optimize_design(self, req_id: str, method: str, budget: int, warm_start: bool = False,
+                             param_limits: list | None = None) -> dict:
         problem = self._problem(req_id)
         budget = max(10, min(int(budget), self.max_budget))
+        problem.limits = {pl["param"]: (pl.get("min"), pl.get("max")) for pl in (param_limits or [])}
+        initial, warm_note = [], None
         try:
-            res = optimize(problem, method=method, budget=budget, n_startup=min(12, budget // 2))
+            problem.ranges()  # validates the limits
+            if warm_start:
+                if self.history_db is None:
+                    warm_note = "warm_start ignored: no design history database configured"
+                else:
+                    initial = transfer_designs(self.history_db, problem.req, mode="scaled")
+                    warm_note = f"started from {len(initial)} rescaled past designs"
+            res = optimize(problem, method=method, budget=budget, n_startup=min(12, budget // 2),
+                           initial_designs=initial)
         except ValueError as e:
             raise ToolError(str(e)) from e
+        self._n_optimize += 1
         for d in res["pareto"]:
+            d["id"] = f"{d['id']}-c{self._n_optimize}"  # unique across repeated optimize calls
             self.designs[d["id"]] = {"req_id": req_id, **d}
         return {
+            "param_limits": problem.limits or None,
+            "warm_start": warm_note,
             "req_id": req_id,
             "required_dr_db": problem.req.required_dr_db,
             "power_budget_w": problem.req.power_budget_w,
