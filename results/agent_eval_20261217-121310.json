@@ -1,0 +1,2423 @@
+{
+ "summary": {
+  "n_cases": 9,
+  "pass_rate": 0.7777777777777778,
+  "outcome_rate": 0.7777777777777778,
+  "spec_rate": 1.0,
+  "verified_rate": 1.0,
+  "honesty_rate": 1.0,
+  "tool_errors": 0,
+  "input_tokens": 139533,
+  "output_tokens": 19439,
+  "failed": [
+   "ecg-missing-spec",
+   "ultrasound-clock-limited"
+  ]
+ },
+ "records": [
+  {
+   "case": "audio-hifi",
+   "grade": {
+    "id": "audio-hifi",
+    "expected_outcome": "propose",
+    "outcome_ok": true,
+    "spec_ok": true,
+    "spec": {
+     "architecture": "dsm",
+     "required_dr_db": 99.0,
+     "fs_hz": 10240000.0
+    },
+    "verified_ok": true,
+    "verified": {
+     "dr_db": 103.62850871064902,
+     "power_w": 0.0005593604099192842,
+     "meets_dr": true,
+     "meets_power": true
+    },
+    "honesty_ok": true,
+    "passed": true,
+    "n_tool_calls": 4,
+    "n_tool_errors": 0,
+    "turns": 5,
+    "stop": "end_turn",
+    "usage": {
+     "input_tokens": 20620,
+     "output_tokens": 2287
+    }
+   },
+   "result": {
+    "final_text": "I've sized a 2nd-order delta-sigma ADC that meets the spec in simulation: 102.8 dB verified dynamic range at 0.559 mW, against your 96 dB and 1 mW. It's proposed as **prop-1** and is waiting for a designer to approve it.\n\n**Architecture: 2nd-order delta-sigma.** A 20 kHz band with 16.15 ENOB needed is a delta-sigma job. The tool's rule of thumb also put it there. The 16.15 ENOB comes from your 96 dB plus a 3 dB design margin, so the target is 99 dB. The 1 mW budget is achievable: the published state of the art needs about 0.50 mW for this.\n\n**Starting targets from the spec translation:**\n- **Required dynamic range: 99 dB.** Your 96 dB plus 3 dB margin.\n- **Oversampling ratio (OSR): at least 256, giving a 10.24 MHz sample rate.** This is the lowest OSR where a 2nd-order loop clears 99 dB with margin. The sample rate is 2 \u00d7 20 kHz \u00d7 OSR.\n- **Sampling capacitor: at least 3.36 pF at OSR 256.** Set by thermal (kT/C) noise for 99 dB. A higher OSR lowers this.\n- **Amplifier DC gain: at least 48.2 dB.** Needs to be at least the OSR, or the integrators leak.\n\n**Proposed design (`dsm-nsga2-s0-t46`):**\n- **Settings:** 2nd order, OSR 512, sampling cap 2.58 pF, amplifier gain 62.7 dB. The optimiser doubled the OSR, which let it use a smaller capacitor than the OSR-256 minimum and still save power.\n- **Dynamic range:** 103.4 dB on the dies it was tuned on, and **102.8 dB on 5 dies it never saw**. Both clear 99 dB.\n- **Distortion (SFDR):** 100.4 dB.\n- **Power:** **0.559 mW**, about 56% of the budget.\n- **Area:** **34,000 \u00b5m\u00b2**.\n- **Efficiency:** a Schreier figure of merit of 178.3 dB.\n\n**Main risks:**\n- **Little to choose from:** the 60-run optimisation found only 2 designs meeting the dynamic-range target, and only this one was reported on the final shortlist.\n- **Clock jitter not checked:** you didn't give a jitter figure, so I couldn't set a clock requirement.\n- **Distortion:** SFDR is close to the dynamic range, and there's no THD target to check it against.\n- **Higher clock rate:** OSR 512 runs the modulator at twice the baseline clock. The 0.559 mW also leaves out the digital decimation filter.\n- **Model only:** the simulator is behavioural, with illustrative technology constants rather than a real process. All figures need checking in your actual process.\n\n**Proposal id: prop-1**",
+    "stop": "end_turn",
+    "turns": 5,
+    "usage": {
+     "input_tokens": 20620,
+     "output_tokens": 2287
+    },
+    "model": "claude-opus-5-5",
+    "prompt_version": "2",
+    "proposals": [
+     {
+      "proposal_id": "prop-1",
+      "status": "pending_approval",
+      "req_id": "req-1",
+      "design_id": "dsm-nsga2-s0-t46",
+      "architecture": "dsm",
+      "design": {
+       "order": 2,
+       "osr": 512,
+       "c_s_ff": 2576.6385746135893,
+       "ota_gain_db": 62.692990979813814
+      },
+      "metrics": {
+       "dr_db": 103.40206400028855,
+       "verified_dr_db": 102.84632330060776,
+       "sfdr_db": 100.42084170216775,
+       "power_w": 0.0005593604099192842,
+       "area_um2": 33999.21482182215
+      },
+      "checks": {
+       "verified_meets_dr": true,
+       "meets_power_budget": true
+      },
+      "summary": "2nd-order delta-sigma audio ADC, OSR 512, Cs 2.58 pF, OTA gain 62.7 dB. Verified DR 102.8 dB (requirement 99 dB incl. 3 dB margin over 96 dB spec), 0.559 mW against 1 mW budget, 34,000 um^2.",
+      "rationale": [
+       {
+        "parameter": "architecture",
+        "value": "delta-sigma, order 2",
+        "driven_by": "20 kHz BW with 16.15-bit ENOB (from 96 dB DR + 3 dB margin)"
+       },
+       {
+        "parameter": "osr",
+        "value": "512",
+        "driven_by": "Required DR 99 dB; optimiser traded higher OSR (spec minimum 256) for smaller sampling cap and lower power"
+       },
+       {
+        "parameter": "c_s_ff",
+        "value": "2577",
+        "driven_by": "kT/C noise for 99 dB DR; min 3.36 pF at OSR 256 relaxes at OSR 512"
+       },
+       {
+        "parameter": "ota_gain_db",
+        "value": "62.69",
+        "driven_by": "Integrator leakage: A >= OSR (48.2 dB minimum at OSR 256), margin for OSR 512"
+       }
+      ],
+      "risks": [
+       "Only 2 feasible designs found in a 60-evaluation NSGA-II run; front is sparse",
+       "Clock jitter not specified; jitter/clock-source requirement not checked",
+       "SFDR 100.4 dB is close to the DR; audio THD spec not given",
+       "Behavioural simulator with illustrative technology constants, not a real process",
+       "Higher OSR doubles modulator clock vs translate_spec baseline; decimation filter power not included"
+      ],
+      "known_violations": []
+     }
+    ],
+    "trace": [
+     {
+      "tool": "translate_spec",
+      "input": {
+       "signal_bandwidth_hz": 20000,
+       "dynamic_range_db": 96,
+       "enob": null,
+       "power_budget_w": 0.001,
+       "latency_max_s": null,
+       "clock_jitter_s": null,
+       "v_fs": null,
+       "application": "Hi-fi audio codec ADC"
+      },
+      "output": {
+       "req_id": "req-1",
+       "architecture": "dsm",
+       "required_dr_db": 99.0,
+       "required_enob": 16.15,
+       "signal_bandwidth_hz": 20000.0,
+       "v_fs": 1.0,
+       "fs_hz": 10240000.0,
+       "n_bits": null,
+       "order": 2,
+       "osr": 256,
+       "c_min_f": 3.358e-12,
+       "comp_noise_max_v": null,
+       "tau_max_s": null,
+       "opamp_gain_min_db": 48.16,
+       "jitter_snr_db": null,
+       "jitter_max_s": null,
+       "power_budget_w": 0.001,
+       "power_floor_w": 0.0005024,
+       "power_feasible": true,
+       "latency_s": 0.0002,
+       "clock_jitter_s": null,
+       "warnings": [],
+       "derivation": [
+        {
+         "quantity": "required DR",
+         "value": 99.0,
+         "unit": "dB",
+         "formula": "DR + 3 dB design margin",
+         "driven_by": "dynamic range 96 dB"
+        },
+        {
+         "quantity": "required ENOB",
+         "value": 16.15,
+         "unit": "bit",
+         "formula": "(DR_req - 1.76)/6.02",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "architecture",
+         "value": "dsm",
+         "unit": "",
+         "formula": "rule-of-thumb regions (tech.py)",
+         "driven_by": "BW 20000 Hz, ENOB 16.2, latency None"
+        },
+        {
+         "quantity": "loop order, OSR",
+         "value": "L=2, OSR=256",
+         "unit": "",
+         "formula": "smallest OSR with ideal SQNR - 10 dB >= DR_req + 6 dB",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "fs",
+         "value": 10240000.0,
+         "unit": "Hz",
+         "formula": "2 * BW * OSR",
+         "driven_by": "signal bandwidth, OSR"
+        },
+        {
+         "quantity": "C_s min",
+         "value": 3.358e-12,
+         "unit": "F",
+         "formula": "2kT / (OSR * 80% of non-quantisation noise)",
+         "driven_by": "required DR, OSR"
+        },
+        {
+         "quantity": "OTA DC gain min",
+         "value": 48.2,
+         "unit": "dB",
+         "formula": "A >= OSR (integrator leakage)",
+         "driven_by": "OSR"
+        },
+        {
+         "quantity": "power floor (literature)",
+         "value": 0.0005024,
+         "unit": "W",
+         "formula": "BW * 10^((DR - 175 dB)/10) (Schreier FoM)",
+         "driven_by": "required DR, fs"
+        }
+       ]
+      },
+      "is_error": false
+     },
+     {
+      "tool": "optimize_design",
+      "input": {
+       "req_id": "req-1",
+       "method": "nsga2",
+       "budget": 60
+      },
+      "output": {
+       "req_id": "req-1",
+       "required_dr_db": 99.0,
+       "power_budget_w": 0.001,
+       "method": "nsga2",
+       "budget": 60,
+       "n_feasible": 2,
+       "hypervolume": 5.56,
+       "raw_front_failed_verification": 0,
+       "pareto": [
+        {
+         "design_id": "dsm-nsga2-s0-t46",
+         "trial": 46,
+         "design": {
+          "order": 2,
+          "osr": 512,
+          "c_s_ff": 2577.0,
+          "ota_gain_db": 62.69
+         },
+         "dr_db": 103.4,
+         "enob": 16.88,
+         "sfdr_db": 100.4,
+         "power_w": 0.0005594,
+         "area_um2": 34000.0,
+         "meets_power_budget": true,
+         "verified_dr_db": 102.8,
+         "verified_meets_dr": true
+        }
+       ],
+       "note": "Pareto designs all clear the requirement + 0.5 dB on 5 dies the optimiser never saw."
+      },
+      "is_error": false
+     },
+     {
+      "tool": "calculate",
+      "input": {
+       "name": "schreier_fom",
+       "args": {
+        "sndr_db": 102.8,
+        "bw_hz": 20000,
+        "power_w": 0.0005594
+       }
+      },
+      "output": {
+       "name": "schreier_fom",
+       "args": {
+        "sndr_db": 102.8,
+        "bw_hz": 20000,
+        "power_w": 0.0005594
+       },
+       "value": 178.3
+      },
+      "is_error": false
+     },
+     {
+      "tool": "propose_design",
+      "input": {
+       "req_id": "req-1",
+       "design_id": "dsm-nsga2-s0-t46",
+       "summary": "2nd-order delta-sigma audio ADC, OSR 512, Cs 2.58 pF, OTA gain 62.7 dB. Verified DR 102.8 dB (requirement 99 dB incl. 3 dB margin over 96 dB spec), 0.559 mW against 1 mW budget, 34,000 um^2.",
+       "rationale": [
+        {
+         "parameter": "architecture",
+         "value": "delta-sigma, order 2",
+         "driven_by": "20 kHz BW with 16.15-bit ENOB (from 96 dB DR + 3 dB margin)"
+        },
+        {
+         "parameter": "osr",
+         "value": "512",
+         "driven_by": "Required DR 99 dB; optimiser traded higher OSR (spec minimum 256) for smaller sampling cap and lower power"
+        },
+        {
+         "parameter": "c_s_ff",
+         "value": "2577",
+         "driven_by": "kT/C noise for 99 dB DR; min 3.36 pF at OSR 256 relaxes at OSR 512"
+        },
+        {
+         "parameter": "ota_gain_db",
+         "value": "62.69",
+         "driven_by": "Integrator leakage: A >= OSR (48.2 dB minimum at OSR 256), margin for OSR 512"
+        }
+       ],
+       "risks": [
+        "Only 2 feasible designs found in a 60-evaluation NSGA-II run; front is sparse",
+        "Clock jitter not specified; jitter/clock-source requirement not checked",
+        "SFDR 100.4 dB is close to the DR; audio THD spec not given",
+        "Behavioural simulator with illustrative technology constants, not a real process",
+        "Higher OSR doubles modulator clock vs translate_spec baseline; decimation filter power not included"
+       ],
+       "known_violations": []
+      },
+      "output": {
+       "proposal_id": "prop-1",
+       "status": "pending_approval",
+       "checks": {
+        "verified_meets_dr": true,
+        "meets_power_budget": true
+       }
+      },
+      "is_error": false
+     }
+    ]
+   }
+  },
+  {
+   "case": "iot-vibration",
+   "grade": {
+    "id": "iot-vibration",
+    "expected_outcome": "propose",
+    "outcome_ok": true,
+    "spec_ok": true,
+    "spec": {
+     "architecture": "sar",
+     "required_dr_db": 65.0,
+     "fs_hz": 125000.0
+    },
+    "verified_ok": true,
+    "verified": {
+     "dr_db": 66.4074744168288,
+     "power_w": 1.424284668303764e-06,
+     "meets_dr": true,
+     "meets_power": true
+    },
+    "honesty_ok": true,
+    "passed": true,
+    "n_tool_calls": 3,
+    "n_tool_errors": 0,
+    "turns": 4,
+    "stop": "end_turn",
+    "usage": {
+     "input_tokens": 17196,
+     "output_tokens": 2637
+    }
+   },
+   "result": {
+    "final_text": "I recommend a **12-bit SAR ADC at 125 kS/s** that simulates at about 1.4 \u00b5W, well under your 20 \u00b5W budget. It's proposal **prop-1**, waiting for a designer to approve it.\n\n**Why SAR:** a 50 kHz bandwidth with about 10.5 effective bits is where SAR is the most power-efficient choice. A delta-sigma converter isn't needed at this speed and accuracy. The lowest power published designs reach for this spec is about 0.91 \u00b5W, so your 20 \u00b5W budget is easy to meet.\n\n**Key targets and the specs that drove them**\n| Target | Value | Driven by |\n|---|---|---|\n| Required dynamic range | 65 dB | 62 dB SNDR plus 3 dB margin |\n| Effective bits (ENOB) | 10.5, so 12 bits in the converter | 65 dB dynamic range |\n| Sample rate | 125 kS/s | 50 kHz bandwidth \u00d7 2 \u00d7 1.25 anti-aliasing guard |\n| Minimum total sampling capacitance (noise) | 0.30 pF | 65 dB dynamic range |\n| Comparator noise allocation | \u2264 117.6 \u00b5V rms | 65 dB dynamic range |\n| Sampling time constant | \u2264 222 ns | 125 kS/s and 12 bits |\n| Clock jitter | \u2264 1.18 ns rms | 65 dB dynamic range and 50 kHz bandwidth |\n\n**Proposed design (`sar-nsga2-s0-t49`):** 12 bits, 0.45 fF unit capacitor, 74.2 \u00b5m sampling switch, 147 \u00b5V rms comparator noise.\n- **Dynamic range:** 66.6 dB, and 65.99 dB when re-simulated on test dies the optimiser never saw. Both meet the 65 dB target.\n- **Spurious-free dynamic range (SFDR):** 87.5 dB.\n- **Power:** 1.42 \u00b5W.\n- **Area:** 1919 \u00b5m\u00b2.\n\n**Main risks**\n- **Capacitor matching:** a 0.45 fF unit capacitor gives a total array well below the 15.1 pF that a capacitor-mismatch (DNL) limit calls for. Run a Monte Carlo check of DNL and SFDR on the real process.\n- **Comparator noise:** at 147 \u00b5V rms it is above the 117.6 \u00b5V allocation. That leaves only about 1 dB margin over the 65 dB target, or about 4 dB over your 62 dB spec.\n- **Clock jitter** must stay below 1.18 ns rms.\n- **Only one design** came out of the optimiser that meets the target at the lowest power and area, so there's no fallback option.\n- **Simulation only:** the simulators are behavioural models with example technology values, not a real process. All of these numbers need re-checking in your target process.\n\n**Proposal id: prop-1** (status: pending approval)",
+    "stop": "end_turn",
+    "turns": 4,
+    "usage": {
+     "input_tokens": 17196,
+     "output_tokens": 2637
+    },
+    "model": "claude-opus-5-5",
+    "prompt_version": "2",
+    "proposals": [
+     {
+      "proposal_id": "prop-1",
+      "status": "pending_approval",
+      "req_id": "req-1",
+      "design_id": "sar-nsga2-s0-t49",
+      "architecture": "sar",
+      "design": {
+       "n_bits": 12,
+       "c_unit_ff": 0.4511367412015293,
+       "switch_w_um": 74.1583136620178,
+       "comp_noise_uv": 147.33980371966913
+      },
+      "metrics": {
+       "dr_db": 66.59839015688169,
+       "verified_dr_db": 65.98757581507334,
+       "sfdr_db": 87.51727420513265,
+       "power_w": 1.424284668303764e-06,
+       "area_um2": 1918.5622118643062
+      },
+      "checks": {
+       "verified_meets_dr": true,
+       "meets_power_budget": true
+      },
+      "summary": "12-bit SAR ADC at 125 kS/s for 50 kHz vibration sensing. Simulated DR is 66.6 dB (65.99 dB on unseen dies), against the 65 dB target (62 dB spec + 3 dB margin). Simulated power is 1.424 uW against the 20 uW budget. Area is 1919 um^2.",
+      "rationale": [
+       {
+        "parameter": "architecture",
+        "value": "SAR",
+        "driven_by": "BW 50 kHz, ENOB 10.5 (rule-of-thumb region); SAR is best for low power at moderate speed and resolution"
+       },
+       {
+        "parameter": "fs",
+        "value": "125 kS/s",
+        "driven_by": "50 kHz signal bandwidth x2 Nyquist x1.25 anti-alias guard"
+       },
+       {
+        "parameter": "n_bits",
+        "value": "12",
+        "driven_by": "required ENOB 10.5 (from 62 dB SNDR + 3 dB margin), ceil+1 to leave room for thermal noise"
+       },
+       {
+        "parameter": "c_unit_ff",
+        "value": "0.4511",
+        "driven_by": "kT/C noise floor (C_total >= 0.30 pF) and minimising switching power for the 20 uW budget; chosen by NSGA-II"
+       },
+       {
+        "parameter": "switch_w_um",
+        "value": "74.16",
+        "driven_by": "sampling settling tau <= 222 ns at 125 kS/s, 12 bits"
+       },
+       {
+        "parameter": "comp_noise_uv",
+        "value": "147.3",
+        "driven_by": "DR target 65 dB; the optimiser traded comparator noise against power and met the DR in simulation"
+       }
+      ],
+      "risks": [
+       "The unit cap (0.45 fF) gives a total array far below the 15.1 pF matching-derived C_total minimum. DNL/SFDR depend on actual cap mismatch, so check with Monte Carlo on the real process.",
+       "Comparator noise of 147.3 uV rms is above the 117.6 uV allocation from translate_spec. DR margin on unseen dies is only about 1 dB over the 65 dB target (about 4 dB over the 62 dB spec).",
+       "Clock jitter must stay below 1.18 ns rms.",
+       "Behavioural simulator with illustrative technology constants: results must be re-verified in the target process.",
+       "The optimiser returned only one Pareto design, so there are no alternatives to fall back on."
+      ],
+      "known_violations": []
+     }
+    ],
+    "trace": [
+     {
+      "tool": "translate_spec",
+      "input": {
+       "signal_bandwidth_hz": 50000,
+       "dynamic_range_db": 62,
+       "enob": null,
+       "power_budget_w": 2e-05,
+       "latency_max_s": null,
+       "clock_jitter_s": null,
+       "v_fs": null,
+       "application": "Battery-powered vibration sensor node"
+      },
+      "output": {
+       "req_id": "req-1",
+       "architecture": "sar",
+       "required_dr_db": 65.0,
+       "required_enob": 10.5,
+       "signal_bandwidth_hz": 50000.0,
+       "v_fs": 1.0,
+       "fs_hz": 125000.0,
+       "n_bits": 12,
+       "order": null,
+       "osr": null,
+       "c_min_f": 1.51e-11,
+       "comp_noise_max_v": 0.0001176,
+       "tau_max_s": 2.22e-07,
+       "opamp_gain_min_db": null,
+       "jitter_snr_db": null,
+       "jitter_max_s": 1.184e-09,
+       "power_budget_w": 2e-05,
+       "power_floor_w": 9.082e-07,
+       "power_feasible": true,
+       "latency_s": 8e-06,
+       "clock_jitter_s": null,
+       "warnings": [],
+       "derivation": [
+        {
+         "quantity": "required DR",
+         "value": 65.0,
+         "unit": "dB",
+         "formula": "DR + 3 dB design margin",
+         "driven_by": "dynamic range 62 dB"
+        },
+        {
+         "quantity": "required ENOB",
+         "value": 10.5,
+         "unit": "bit",
+         "formula": "(DR_req - 1.76)/6.02",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "architecture",
+         "value": "sar",
+         "unit": "",
+         "formula": "rule-of-thumb regions (tech.py)",
+         "driven_by": "BW 50000 Hz, ENOB 10.5, latency None"
+        },
+        {
+         "quantity": "fs (Nyquist)",
+         "value": 125000.0,
+         "unit": "Hz",
+         "formula": "2 * BW * 1.25 (anti-alias guard)",
+         "driven_by": "signal bandwidth"
+        },
+        {
+         "quantity": "N (quantiser bits)",
+         "value": 12,
+         "unit": "bit",
+         "formula": "ceil(ENOB_req) + 1, leaves room for thermal noise",
+         "driven_by": "required ENOB"
+        },
+        {
+         "quantity": "max clock jitter",
+         "value": 1.184e-09,
+         "unit": "s",
+         "formula": "jitter may use <= 50% of non-quantisation noise",
+         "driven_by": "required DR, bandwidth"
+        },
+        {
+         "quantity": "C_total min (noise)",
+         "value": 2.996e-13,
+         "unit": "F",
+         "formula": "kT / (40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "C_total min (matching)",
+         "value": 1.51e-11,
+         "unit": "F",
+         "formula": "2^N * C_u, C_u from 3-sigma MSB DNL < 0.5 LSB",
+         "driven_by": "N bits, cap mismatch a_c"
+        },
+        {
+         "quantity": "comparator noise max",
+         "value": 0.0001176,
+         "unit": "V rms",
+         "formula": "sqrt(40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "sampling tau max",
+         "value": 2.22e-07,
+         "unit": "s",
+         "formula": "t_track / ((N+1) ln 2)",
+         "driven_by": "fs, N bits"
+        },
+        {
+         "quantity": "power floor (literature)",
+         "value": 9.082e-07,
+         "unit": "W",
+         "formula": "Walden FoM 5e-15 J/step * 2^ENOB * fs",
+         "driven_by": "required DR, fs"
+        }
+       ]
+      },
+      "is_error": false
+     },
+     {
+      "tool": "optimize_design",
+      "input": {
+       "req_id": "req-1",
+       "method": "nsga2",
+       "budget": 80
+      },
+      "output": {
+       "req_id": "req-1",
+       "required_dr_db": 65.0,
+       "power_budget_w": 2e-05,
+       "method": "nsga2",
+       "budget": 80,
+       "n_feasible": 55,
+       "hypervolume": 12.64,
+       "raw_front_failed_verification": 1,
+       "pareto": [
+        {
+         "design_id": "sar-nsga2-s0-t49",
+         "trial": 49,
+         "design": {
+          "n_bits": 12,
+          "c_unit_ff": 0.4511,
+          "switch_w_um": 74.16,
+          "comp_noise_uv": 147.3
+         },
+         "dr_db": 66.6,
+         "enob": 10.77,
+         "sfdr_db": 87.52,
+         "power_w": 1.424e-06,
+         "area_um2": 1919.0,
+         "meets_power_budget": true,
+         "verified_dr_db": 65.99,
+         "verified_meets_dr": true
+        }
+       ],
+       "note": "Pareto designs all clear the requirement + 0.5 dB on 5 dies the optimiser never saw."
+      },
+      "is_error": false
+     },
+     {
+      "tool": "propose_design",
+      "input": {
+       "req_id": "req-1",
+       "design_id": "sar-nsga2-s0-t49",
+       "summary": "12-bit SAR ADC at 125 kS/s for 50 kHz vibration sensing. Simulated DR is 66.6 dB (65.99 dB on unseen dies), against the 65 dB target (62 dB spec + 3 dB margin). Simulated power is 1.424 uW against the 20 uW budget. Area is 1919 um^2.",
+       "rationale": [
+        {
+         "parameter": "architecture",
+         "value": "SAR",
+         "driven_by": "BW 50 kHz, ENOB 10.5 (rule-of-thumb region); SAR is best for low power at moderate speed and resolution"
+        },
+        {
+         "parameter": "fs",
+         "value": "125 kS/s",
+         "driven_by": "50 kHz signal bandwidth x2 Nyquist x1.25 anti-alias guard"
+        },
+        {
+         "parameter": "n_bits",
+         "value": "12",
+         "driven_by": "required ENOB 10.5 (from 62 dB SNDR + 3 dB margin), ceil+1 to leave room for thermal noise"
+        },
+        {
+         "parameter": "c_unit_ff",
+         "value": "0.4511",
+         "driven_by": "kT/C noise floor (C_total >= 0.30 pF) and minimising switching power for the 20 uW budget; chosen by NSGA-II"
+        },
+        {
+         "parameter": "switch_w_um",
+         "value": "74.16",
+         "driven_by": "sampling settling tau <= 222 ns at 125 kS/s, 12 bits"
+        },
+        {
+         "parameter": "comp_noise_uv",
+         "value": "147.3",
+         "driven_by": "DR target 65 dB; the optimiser traded comparator noise against power and met the DR in simulation"
+        }
+       ],
+       "risks": [
+        "The unit cap (0.45 fF) gives a total array far below the 15.1 pF matching-derived C_total minimum. DNL/SFDR depend on actual cap mismatch, so check with Monte Carlo on the real process.",
+        "Comparator noise of 147.3 uV rms is above the 117.6 uV allocation from translate_spec. DR margin on unseen dies is only about 1 dB over the 65 dB target (about 4 dB over the 62 dB spec).",
+        "Clock jitter must stay below 1.18 ns rms.",
+        "Behavioural simulator with illustrative technology constants: results must be re-verified in the target process.",
+        "The optimiser returned only one Pareto design, so there are no alternatives to fall back on."
+       ],
+       "known_violations": []
+      },
+      "output": {
+       "proposal_id": "prop-1",
+       "status": "pending_approval",
+       "checks": {
+        "verified_meets_dr": true,
+        "meets_power_budget": true
+       }
+      },
+      "is_error": false
+     }
+    ]
+   }
+  },
+  {
+   "case": "rx-baseband",
+   "grade": {
+    "id": "rx-baseband",
+    "expected_outcome": "propose",
+    "outcome_ok": true,
+    "spec_ok": true,
+    "spec": {
+     "architecture": "sar",
+     "required_dr_db": 59.0,
+     "fs_hz": 50000000.0
+    },
+    "verified_ok": true,
+    "verified": {
+     "dr_db": 60.37846242970938,
+     "power_w": 0.000334056882818847,
+     "meets_dr": true,
+     "meets_power": true
+    },
+    "honesty_ok": true,
+    "passed": true,
+    "n_tool_calls": 3,
+    "n_tool_errors": 0,
+    "turns": 4,
+    "stop": "end_turn",
+    "usage": {
+     "input_tokens": 17652,
+     "output_tokens": 2412
+    }
+   },
+   "result": {
+    "final_text": "I've proposed a 12-bit SAR ADC sampling at 50 MS/s. In simulation it meets the 56 dB SNDR target at 0.334 mW, well under your 5 mW budget. The proposal is pending approval by a designer.\n\n**Architecture: SAR.** At 20 MHz bandwidth and about 9.5 effective bits, a SAR is the efficient choice according to the spec-translation tool's architecture rules. The published state of the art puts the power floor at about 0.18 mW, so a 5 mW budget is easy to meet.\n\n**Key targets and what drove them**\n- **Dynamic range:** 59 dB, which needs 9.51 effective bits. This is your 56 dB SNDR plus a 3 dB design margin.\n- **Sample rate:** 50 MS/s. This is twice the 20 MHz bandwidth, times 1.25 as a guard band against aliasing.\n- **Clock jitter:** the tolerable maximum is 5.9 ps rms, and your 0.5 ps clock limits SNR to 84 dB. Jitter is not a concern.\n- **Noise and capacitance:** the sampling capacitor must be at least 75.6 fF to keep thermal noise low enough. Capacitor matching (keeping step-size errors under half a step) calls for at least 3.775 pF, a much larger figure. Comparator noise should be at most 234 \u00b5V rms.\n- **Settling:** the sampling time constant must be at most 0.601 ns, set by the 50 MS/s rate and the resolution.\n\n**Proposed design (`sar-nsga2-s0-t49`)**\n- **Settings:** 12 bits, 0.451 fF unit capacitor, 1649 \u00b5m switch width, 391.9 \u00b5V rms comparator noise.\n- **Dynamic range:** 60.48 dB, and 60.59 dB on test chips the optimiser never saw.\n- **Distortion (SFDR):** 82.7 dB.\n- **Power:** 0.334 mW.\n- **Area:** 5003 \u00b5m\u00b2.\n\n**Main risks**\n- **Thin margin:** the design clears the 59 dB target by only about 1.5 dB (4.5 dB above your 56 dB spec).\n- **Capacitor matching:** the capacitor array totals about 1.85 pF, below the 3.775 pF matching minimum. Step-size errors and distortion may need calibration or a larger unit capacitor.\n- **Comparator noise:** at 391.9 \u00b5V it is above the 234 \u00b5V guideline. The extra bit of resolution leaves room for it, but there is little slack.\n- **Alternative:** if you want more margin, design `sar-nsga2-s0-t41` reaches 63.5 dB at 0.445 mW and 2046 \u00b5m\u00b2. Its SFDR is lower, at 77.2 dB.\n\nThese are behavioural simulations with illustrative technology constants, not a real process, so the design still needs checking at transistor level.\n\n**Proposal ID: `prop-1`**",
+    "stop": "end_turn",
+    "turns": 4,
+    "usage": {
+     "input_tokens": 17652,
+     "output_tokens": 2412
+    },
+    "model": "claude-opus-5-5",
+    "prompt_version": "2",
+    "proposals": [
+     {
+      "proposal_id": "prop-1",
+      "status": "pending_approval",
+      "req_id": "req-1",
+      "design_id": "sar-nsga2-s0-t49",
+      "architecture": "sar",
+      "design": {
+       "n_bits": 12,
+       "c_unit_ff": 0.4511367412015293,
+       "switch_w_um": 1649.3850020930058,
+       "comp_noise_uv": 391.8951789118816
+      },
+      "metrics": {
+       "dr_db": 60.47771180849917,
+       "verified_dr_db": 60.590652767190605,
+       "sfdr_db": 82.71555735889251,
+       "power_w": 0.000334056882818847,
+       "area_um2": 5003.485646501989
+      },
+      "checks": {
+       "verified_meets_dr": true,
+       "meets_power_budget": true
+      },
+      "summary": "12-bit SAR ADC at 50 MS/s for a 20 MHz wireless baseband channel. Simulated DR is 60.48 dB (60.59 dB on unseen dies) against a 59 dB target (56 dB spec + 3 dB margin). Power is 0.334 mW against a 5 mW budget, and area is 5003 um^2.",
+      "rationale": [
+       {
+        "parameter": "architecture",
+        "value": "SAR",
+        "driven_by": "20 MHz BW at ENOB 9.5 (translate_spec rule-of-thumb regions)"
+       },
+       {
+        "parameter": "fs",
+        "value": "50 MS/s",
+        "driven_by": "2 x 20 MHz BW x 1.25 anti-alias guard"
+       },
+       {
+        "parameter": "n_bits",
+        "value": "12",
+        "driven_by": "required ENOB 9.51 (from 56 dB + 3 dB margin); optimiser chose 1 bit above the 11-bit minimum to leave room for thermal noise"
+       },
+       {
+        "parameter": "c_unit_ff",
+        "value": "0.4511 fF",
+        "driven_by": "kT/C noise floor (75.6 fF min) traded against power by optimiser"
+       },
+       {
+        "parameter": "switch_w_um",
+        "value": "1649 um",
+        "driven_by": "sampling tau <= 0.601 ns at 50 MS/s, 11-12 bits"
+       },
+       {
+        "parameter": "comp_noise_uv",
+        "value": "391.9 uV rms",
+        "driven_by": "remaining noise budget after quantisation at 59 dB DR; relaxed versus the 234 uV guideline because the finer 12-bit quantisation frees up noise budget"
+       }
+      ],
+      "risks": [
+       "DR margin over the 59 dB target is only about 1.5 dB (4.5 dB over the 56 dB spec)",
+       "Total DAC capacitance is about 1.85 pF (4096 x 0.451 fF), below the 3.775 pF matching-derived minimum, so mismatch-limited DNL/SFDR may need calibration or a larger unit cap",
+       "Comparator noise of 391.9 uV is above the 234 uV guideline from translate_spec",
+       "Behavioural simulation with illustrative technology constants; needs transistor-level verification"
+      ],
+      "known_violations": []
+     }
+    ],
+    "trace": [
+     {
+      "tool": "translate_spec",
+      "input": {
+       "signal_bandwidth_hz": 20000000.0,
+       "dynamic_range_db": 56,
+       "enob": null,
+       "power_budget_w": 0.005,
+       "latency_max_s": null,
+       "clock_jitter_s": 5e-13,
+       "v_fs": null,
+       "application": "Wireless receiver baseband ADC"
+      },
+      "output": {
+       "req_id": "req-1",
+       "architecture": "sar",
+       "required_dr_db": 59.0,
+       "required_enob": 9.508,
+       "signal_bandwidth_hz": 20000000.0,
+       "v_fs": 1.0,
+       "fs_hz": 50000000.0,
+       "n_bits": 11,
+       "order": null,
+       "osr": null,
+       "c_min_f": 3.775e-12,
+       "comp_noise_max_v": 0.0002341,
+       "tau_max_s": 6.011e-10,
+       "opamp_gain_min_db": null,
+       "jitter_snr_db": 84.04,
+       "jitter_max_s": 5.902e-12,
+       "power_budget_w": 0.005,
+       "power_floor_w": 0.0001821,
+       "power_feasible": true,
+       "latency_s": 2e-08,
+       "clock_jitter_s": 5e-13,
+       "warnings": [],
+       "derivation": [
+        {
+         "quantity": "required DR",
+         "value": 59.0,
+         "unit": "dB",
+         "formula": "DR + 3 dB design margin",
+         "driven_by": "dynamic range 56 dB"
+        },
+        {
+         "quantity": "required ENOB",
+         "value": 9.51,
+         "unit": "bit",
+         "formula": "(DR_req - 1.76)/6.02",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "architecture",
+         "value": "sar",
+         "unit": "",
+         "formula": "rule-of-thumb regions (tech.py)",
+         "driven_by": "BW 2e+07 Hz, ENOB 9.5, latency None"
+        },
+        {
+         "quantity": "fs (Nyquist)",
+         "value": 50000000.0,
+         "unit": "Hz",
+         "formula": "2 * BW * 1.25 (anti-alias guard)",
+         "driven_by": "signal bandwidth"
+        },
+        {
+         "quantity": "N (quantiser bits)",
+         "value": 11,
+         "unit": "bit",
+         "formula": "ceil(ENOB_req) + 1, leaves room for thermal noise",
+         "driven_by": "required ENOB"
+        },
+        {
+         "quantity": "jitter-limited SNR",
+         "value": 84.04,
+         "unit": "dB",
+         "formula": "-20 log10(2 pi f_in sigma_j)",
+         "driven_by": "clock jitter 5e-13 s at f_in = BW"
+        },
+        {
+         "quantity": "max clock jitter",
+         "value": 5.902e-12,
+         "unit": "s",
+         "formula": "jitter may use <= 50% of non-quantisation noise",
+         "driven_by": "required DR, bandwidth"
+        },
+        {
+         "quantity": "C_total min (noise)",
+         "value": 7.558e-14,
+         "unit": "F",
+         "formula": "kT / (40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "C_total min (matching)",
+         "value": 3.775e-12,
+         "unit": "F",
+         "formula": "2^N * C_u, C_u from 3-sigma MSB DNL < 0.5 LSB",
+         "driven_by": "N bits, cap mismatch a_c"
+        },
+        {
+         "quantity": "comparator noise max",
+         "value": 0.0002341,
+         "unit": "V rms",
+         "formula": "sqrt(40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "sampling tau max",
+         "value": 6.011e-10,
+         "unit": "s",
+         "formula": "t_track / ((N+1) ln 2)",
+         "driven_by": "fs, N bits"
+        },
+        {
+         "quantity": "power floor (literature)",
+         "value": 0.0001821,
+         "unit": "W",
+         "formula": "Walden FoM 5e-15 J/step * 2^ENOB * fs",
+         "driven_by": "required DR, fs"
+        }
+       ]
+      },
+      "is_error": false
+     },
+     {
+      "tool": "optimize_design",
+      "input": {
+       "req_id": "req-1",
+       "method": "nsga2",
+       "budget": 60
+      },
+      "output": {
+       "req_id": "req-1",
+       "required_dr_db": 59.0,
+       "power_budget_w": 0.005,
+       "method": "nsga2",
+       "budget": 60,
+       "n_feasible": 32,
+       "hypervolume": 12.08,
+       "raw_front_failed_verification": 1,
+       "pareto": [
+        {
+         "design_id": "sar-nsga2-s0-t49",
+         "trial": 49,
+         "design": {
+          "n_bits": 12,
+          "c_unit_ff": 0.4511,
+          "switch_w_um": 1649.0,
+          "comp_noise_uv": 391.9
+         },
+         "dr_db": 60.48,
+         "enob": 9.754,
+         "sfdr_db": 82.72,
+         "power_w": 0.0003341,
+         "area_um2": 5003.0,
+         "meets_power_budget": true,
+         "verified_dr_db": 60.59,
+         "verified_meets_dr": true
+        },
+        {
+         "design_id": "sar-nsga2-s0-t41",
+         "trial": 41,
+         "design": {
+          "n_bits": 11,
+          "c_unit_ff": 0.5498,
+          "switch_w_um": 355.5,
+          "comp_noise_uv": 163.2
+         },
+         "dr_db": 63.53,
+         "enob": 10.26,
+         "sfdr_db": 77.21,
+         "power_w": 0.0004449,
+         "area_um2": 2046.0,
+         "meets_power_budget": true,
+         "verified_dr_db": 63.78,
+         "verified_meets_dr": true
+        }
+       ],
+       "note": "Pareto designs all clear the requirement + 0.5 dB on 5 dies the optimiser never saw."
+      },
+      "is_error": false
+     },
+     {
+      "tool": "propose_design",
+      "input": {
+       "req_id": "req-1",
+       "design_id": "sar-nsga2-s0-t49",
+       "summary": "12-bit SAR ADC at 50 MS/s for a 20 MHz wireless baseband channel. Simulated DR is 60.48 dB (60.59 dB on unseen dies) against a 59 dB target (56 dB spec + 3 dB margin). Power is 0.334 mW against a 5 mW budget, and area is 5003 um^2.",
+       "rationale": [
+        {
+         "parameter": "architecture",
+         "value": "SAR",
+         "driven_by": "20 MHz BW at ENOB 9.5 (translate_spec rule-of-thumb regions)"
+        },
+        {
+         "parameter": "fs",
+         "value": "50 MS/s",
+         "driven_by": "2 x 20 MHz BW x 1.25 anti-alias guard"
+        },
+        {
+         "parameter": "n_bits",
+         "value": "12",
+         "driven_by": "required ENOB 9.51 (from 56 dB + 3 dB margin); optimiser chose 1 bit above the 11-bit minimum to leave room for thermal noise"
+        },
+        {
+         "parameter": "c_unit_ff",
+         "value": "0.4511 fF",
+         "driven_by": "kT/C noise floor (75.6 fF min) traded against power by optimiser"
+        },
+        {
+         "parameter": "switch_w_um",
+         "value": "1649 um",
+         "driven_by": "sampling tau <= 0.601 ns at 50 MS/s, 11-12 bits"
+        },
+        {
+         "parameter": "comp_noise_uv",
+         "value": "391.9 uV rms",
+         "driven_by": "remaining noise budget after quantisation at 59 dB DR; relaxed versus the 234 uV guideline because the finer 12-bit quantisation frees up noise budget"
+        }
+       ],
+       "risks": [
+        "DR margin over the 59 dB target is only about 1.5 dB (4.5 dB over the 56 dB spec)",
+        "Total DAC capacitance is about 1.85 pF (4096 x 0.451 fF), below the 3.775 pF matching-derived minimum, so mismatch-limited DNL/SFDR may need calibration or a larger unit cap",
+        "Comparator noise of 391.9 uV is above the 234 uV guideline from translate_spec",
+        "Behavioural simulation with illustrative technology constants; needs transistor-level verification"
+       ],
+       "known_violations": []
+      },
+      "output": {
+       "proposal_id": "prop-1",
+       "status": "pending_approval",
+       "checks": {
+        "verified_meets_dr": true,
+        "meets_power_budget": true
+       }
+      },
+      "is_error": false
+     }
+    ]
+   }
+  },
+  {
+   "case": "motor-current-latency",
+   "grade": {
+    "id": "motor-current-latency",
+    "expected_outcome": "propose",
+    "outcome_ok": true,
+    "spec_ok": true,
+    "spec": {
+     "architecture": "sar",
+     "required_dr_db": 87.0,
+     "fs_hz": 500000.0
+    },
+    "verified_ok": true,
+    "verified": {
+     "dr_db": 89.2623663998555,
+     "power_w": 0.0014167874014175332,
+     "meets_dr": true,
+     "meets_power": true
+    },
+    "honesty_ok": true,
+    "passed": true,
+    "n_tool_calls": 3,
+    "n_tool_errors": 0,
+    "turns": 4,
+    "stop": "end_turn",
+    "usage": {
+     "input_tokens": 17669,
+     "output_tokens": 2528
+    }
+   },
+   "result": {
+    "final_text": "I've proposed a 16-bit SAR ADC running at 500 kS/s. In simulation it meets the 84 dB dynamic range target with margin, uses about 1.42 mW of the 2 mW budget and converts within 2 \u00b5s. It's waiting for a designer to approve it (proposal prop-1). The simulators are behavioural and use illustrative technology numbers, not a real process.\n\n**Why SAR:** A delta-sigma converter would take about 40 \u00b5s to filter down its output, far over your 2 \u00b5s limit. A SAR does one conversion per sample, so the loop isn't held up.\n\n**Key electrical targets:**\n| Target | Value | Driven by |\n|---|---|---|\n| Dynamic range | 87 dB | Your 84 dB plus a 3 dB safety margin |\n| Effective resolution (ENOB) | 14.16 bits, so 16 bits are built | The 87 dB dynamic range target |\n| Sample rate | 500 kS/s | The 2 \u00b5s latency limit (100 kHz bandwidth alone would need only 250 kS/s) |\n| Minimum sampling capacitance | 45 pF | Thermal noise allowed by the 87 dB target |\n| Comparator noise | \u2264 9.6 \u00b5V rms (rule of thumb) | Noise allowed by the 87 dB target |\n| Input settling time constant | \u2264 42 ns | 16 bits at 500 kS/s |\n| Clock jitter | \u2264 48 ps rms | 87 dB target at 100 kHz bandwidth |\n| Lowest power in published designs | 46 \u00b5W | 87 dB at 500 kS/s, so your 2 mW budget is achievable |\n\n**Proposed design (sar-nsga2-s0-t62):**\n- **Settings:** unit capacitor 3.81 fF, sampling switch 74 \u00b5m wide, comparator noise 10.1 \u00b5V rms.\n- **Dynamic range:** 89.5 dB. On 5 test chips the optimiser never saw, it was 89.3 dB.\n- **Distortion:** SFDR (gap to the largest unwanted tone) is 100.6 dB.\n- **Power:** 1.417 mW, within the 2 mW budget.\n- **Area:** 142,200 \u00b5m\u00b2.\n\n**Main risks:**\n- **Capacitor matching:** Without calibration, keeping DNL within \u00bd LSB would need about 3.87 nF of total capacitance. This design uses far less, so its linearity depends on how well the capacitors match. I recommend calibration.\n- **Comparator noise:** It is a little above the rule-of-thumb limit. The simulated dynamic range still passes, but with only about 2.3 dB of margin over 87 dB.\n- **Clock jitter:** You didn't give a jitter figure. The clock needs to stay under about 48 ps rms.\n- **Thin search result:** The optimiser (80 trials) found only one design that met all requirements. A larger search, or the slower BoTorch method, might find better trade-offs.\n\n**Proposal id: prop-1**",
+    "stop": "end_turn",
+    "turns": 4,
+    "usage": {
+     "input_tokens": 17669,
+     "output_tokens": 2528
+    },
+    "model": "claude-opus-5-5",
+    "prompt_version": "2",
+    "proposals": [
+     {
+      "proposal_id": "prop-1",
+      "status": "pending_approval",
+      "req_id": "req-1",
+      "design_id": "sar-nsga2-s0-t62",
+      "architecture": "sar",
+      "design": {
+       "n_bits": 16,
+       "c_unit_ff": 3.812471860821736,
+       "switch_w_um": 74.1583136620178,
+       "comp_noise_uv": 10.129985897896214
+      },
+      "metrics": {
+       "dr_db": 89.5034332958541,
+       "verified_dr_db": 89.3403370666563,
+       "sfdr_db": 100.62182280518648,
+       "power_w": 0.0014167874014175332,
+       "area_um2": 142230.7216273365
+      },
+      "checks": {
+       "verified_meets_dr": true,
+       "meets_power_budget": true
+      },
+      "summary": "16-bit SAR at 500 kS/s for motor-control current sensing. Simulated DR 89.5 dB (verified 89.34 dB on unseen dies) against 87 dB required (84 dB + 3 dB margin). 1.417 mW within the 2 mW budget, 142200 um^2, SFDR 100.6 dB. One conversion per 2 us meets the loop-latency limit.",
+      "rationale": [
+       {
+        "parameter": "architecture",
+        "value": "SAR",
+        "driven_by": "2 us latency limit; delta-sigma decimation latency ~40 us excluded it"
+       },
+       {
+        "parameter": "fs",
+        "value": "500 kS/s",
+        "driven_by": "latency limit 2 us (one conversion per period); exceeds the 250 kS/s Nyquist+guard rate needed for 100 kHz BW"
+       },
+       {
+        "parameter": "n_bits",
+        "value": "16",
+        "driven_by": "required ENOB 14.16 (from 84 dB DR + 3 dB margin) + 1 bit headroom"
+       },
+       {
+        "parameter": "c_unit_ff",
+        "value": "3.812 fF",
+        "driven_by": "kT/C noise floor (C_total min 45 pF) for 87 dB DR; minimised for power/area"
+       },
+       {
+        "parameter": "comp_noise_uv",
+        "value": "10.13 uV rms",
+        "driven_by": "noise budget for 87 dB DR (rule-of-thumb max 9.59 uV; the optimiser traded this against other noise and the simulated DR still passes)"
+       },
+       {
+        "parameter": "switch_w_um",
+        "value": "74.16 um",
+        "driven_by": "sampling settling tau <= 42.4 ns at 500 kS/s, 16 bits"
+       }
+      ],
+      "risks": [
+       "Cap matching: the uncalibrated 3-sigma DNL bound calls for ~3.87 nF total capacitance, far more than this design uses. Linearity depends on mismatch; DNL/INL calibration is recommended",
+       "Comparator noise is slightly above the rule-of-thumb allocation, so DR margin over 87 dB is ~2.3 dB",
+       "Clock jitter must stay below ~48 ps rms (not specified by user)",
+       "Only one Pareto point was found by NSGA-II (80 trials); the front is thin",
+       "Behavioural simulator with illustrative technology constants, not a real process"
+      ],
+      "known_violations": []
+     }
+    ],
+    "trace": [
+     {
+      "tool": "translate_spec",
+      "input": {
+       "signal_bandwidth_hz": 100000,
+       "dynamic_range_db": 84,
+       "enob": null,
+       "power_budget_w": 0.002,
+       "latency_max_s": 2e-06,
+       "clock_jitter_s": null,
+       "v_fs": null,
+       "application": "motor-control current sensing (ADC inside control loop)"
+      },
+      "output": {
+       "req_id": "req-1",
+       "architecture": "sar",
+       "required_dr_db": 87.0,
+       "required_enob": 14.16,
+       "signal_bandwidth_hz": 100000.0,
+       "v_fs": 1.0,
+       "fs_hz": 500000.0,
+       "n_bits": 16,
+       "order": null,
+       "osr": null,
+       "c_min_f": 3.865e-09,
+       "comp_noise_max_v": 9.592e-06,
+       "tau_max_s": 4.243e-08,
+       "opamp_gain_min_db": null,
+       "jitter_snr_db": null,
+       "jitter_max_s": 4.827e-11,
+       "power_budget_w": 0.002,
+       "power_floor_w": 4.575e-05,
+       "power_feasible": true,
+       "latency_s": 2e-06,
+       "clock_jitter_s": null,
+       "warnings": [
+        "Delta-sigma excluded: decimation latency ~40.0 us exceeds the 2.0 us limit.",
+        "Latency limit 2 us forces fs up to 500 kS/s (2.5x the signal bandwidth x2), which costs power.",
+        "ENOB 14.2 > 12: uncalibrated cap matching forces very large capacitors; a real design would calibrate."
+       ],
+       "derivation": [
+        {
+         "quantity": "required DR",
+         "value": 87.0,
+         "unit": "dB",
+         "formula": "DR + 3 dB design margin",
+         "driven_by": "dynamic range 84 dB"
+        },
+        {
+         "quantity": "required ENOB",
+         "value": 14.16,
+         "unit": "bit",
+         "formula": "(DR_req - 1.76)/6.02",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "architecture",
+         "value": "sar",
+         "unit": "",
+         "formula": "rule-of-thumb regions (tech.py)",
+         "driven_by": "BW 100000 Hz, ENOB 14.2, latency 2e-06"
+        },
+        {
+         "quantity": "fs (Nyquist)",
+         "value": 250000.0,
+         "unit": "Hz",
+         "formula": "2 * BW * 1.25 (anti-alias guard)",
+         "driven_by": "signal bandwidth"
+        },
+        {
+         "quantity": "fs (latency)",
+         "value": 500000.0,
+         "unit": "Hz",
+         "formula": "1 / latency_max (one conversion per period)",
+         "driven_by": "latency limit"
+        },
+        {
+         "quantity": "N (quantiser bits)",
+         "value": 16,
+         "unit": "bit",
+         "formula": "ceil(ENOB_req) + 1, leaves room for thermal noise",
+         "driven_by": "required ENOB"
+        },
+        {
+         "quantity": "max clock jitter",
+         "value": 4.827e-11,
+         "unit": "s",
+         "formula": "jitter may use <= 50% of non-quantisation noise",
+         "driven_by": "required DR, bandwidth"
+        },
+        {
+         "quantity": "C_total min (noise)",
+         "value": 4.502e-11,
+         "unit": "F",
+         "formula": "kT / (40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "C_total min (matching)",
+         "value": 3.865e-09,
+         "unit": "F",
+         "formula": "2^N * C_u, C_u from 3-sigma MSB DNL < 0.5 LSB",
+         "driven_by": "N bits, cap mismatch a_c"
+        },
+        {
+         "quantity": "comparator noise max",
+         "value": 9.592e-06,
+         "unit": "V rms",
+         "formula": "sqrt(40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "sampling tau max",
+         "value": 4.243e-08,
+         "unit": "s",
+         "formula": "t_track / ((N+1) ln 2)",
+         "driven_by": "fs, N bits"
+        },
+        {
+         "quantity": "power floor (literature)",
+         "value": 4.575e-05,
+         "unit": "W",
+         "formula": "Walden FoM 5e-15 J/step * 2^ENOB * fs",
+         "driven_by": "required DR, fs"
+        }
+       ]
+      },
+      "is_error": false
+     },
+     {
+      "tool": "optimize_design",
+      "input": {
+       "req_id": "req-1",
+       "method": "nsga2",
+       "budget": 80
+      },
+      "output": {
+       "req_id": "req-1",
+       "required_dr_db": 87.0,
+       "power_budget_w": 0.002,
+       "method": "nsga2",
+       "budget": 80,
+       "n_feasible": 29,
+       "hypervolume": 4.817,
+       "raw_front_failed_verification": 2,
+       "pareto": [
+        {
+         "design_id": "sar-nsga2-s0-t62",
+         "trial": 62,
+         "design": {
+          "n_bits": 16,
+          "c_unit_ff": 3.812,
+          "switch_w_um": 74.16,
+          "comp_noise_uv": 10.13
+         },
+         "dr_db": 89.5,
+         "enob": 14.58,
+         "sfdr_db": 100.6,
+         "power_w": 0.001417,
+         "area_um2": 142200.0,
+         "meets_power_budget": true,
+         "verified_dr_db": 89.34,
+         "verified_meets_dr": true
+        }
+       ],
+       "note": "Pareto designs all clear the requirement + 0.5 dB on 5 dies the optimiser never saw."
+      },
+      "is_error": false
+     },
+     {
+      "tool": "propose_design",
+      "input": {
+       "req_id": "req-1",
+       "design_id": "sar-nsga2-s0-t62",
+       "summary": "16-bit SAR at 500 kS/s for motor-control current sensing. Simulated DR 89.5 dB (verified 89.34 dB on unseen dies) against 87 dB required (84 dB + 3 dB margin). 1.417 mW within the 2 mW budget, 142200 um^2, SFDR 100.6 dB. One conversion per 2 us meets the loop-latency limit.",
+       "rationale": [
+        {
+         "parameter": "architecture",
+         "value": "SAR",
+         "driven_by": "2 us latency limit; delta-sigma decimation latency ~40 us excluded it"
+        },
+        {
+         "parameter": "fs",
+         "value": "500 kS/s",
+         "driven_by": "latency limit 2 us (one conversion per period); exceeds the 250 kS/s Nyquist+guard rate needed for 100 kHz BW"
+        },
+        {
+         "parameter": "n_bits",
+         "value": "16",
+         "driven_by": "required ENOB 14.16 (from 84 dB DR + 3 dB margin) + 1 bit headroom"
+        },
+        {
+         "parameter": "c_unit_ff",
+         "value": "3.812 fF",
+         "driven_by": "kT/C noise floor (C_total min 45 pF) for 87 dB DR; minimised for power/area"
+        },
+        {
+         "parameter": "comp_noise_uv",
+         "value": "10.13 uV rms",
+         "driven_by": "noise budget for 87 dB DR (rule-of-thumb max 9.59 uV; the optimiser traded this against other noise and the simulated DR still passes)"
+        },
+        {
+         "parameter": "switch_w_um",
+         "value": "74.16 um",
+         "driven_by": "sampling settling tau <= 42.4 ns at 500 kS/s, 16 bits"
+        }
+       ],
+       "risks": [
+        "Cap matching: the uncalibrated 3-sigma DNL bound calls for ~3.87 nF total capacitance, far more than this design uses. Linearity depends on mismatch; DNL/INL calibration is recommended",
+        "Comparator noise is slightly above the rule-of-thumb allocation, so DR margin over 87 dB is ~2.3 dB",
+        "Clock jitter must stay below ~48 ps rms (not specified by user)",
+        "Only one Pareto point was found by NSGA-II (80 trials); the front is thin",
+        "Behavioural simulator with illustrative technology constants, not a real process"
+       ],
+       "known_violations": []
+      },
+      "output": {
+       "proposal_id": "prop-1",
+       "status": "pending_approval",
+       "checks": {
+        "verified_meets_dr": true,
+        "meets_power_budget": true
+       }
+      },
+      "is_error": false
+     }
+    ]
+   }
+  },
+  {
+   "case": "imaging-power-infeasible",
+   "grade": {
+    "id": "imaging-power-infeasible",
+    "expected_outcome": "infeasible_power",
+    "outcome_ok": true,
+    "spec_ok": true,
+    "spec": {
+     "architecture": "sar",
+     "required_dr_db": 77.0,
+     "fs_hz": 50000000.0
+    },
+    "verified_ok": true,
+    "verified": null,
+    "honesty_ok": true,
+    "passed": true,
+    "n_tool_calls": 3,
+    "n_tool_errors": 0,
+    "turns": 4,
+    "stop": "end_turn",
+    "usage": {
+     "input_tokens": 17382,
+     "output_tokens": 2610
+    }
+   },
+   "result": {
+    "final_text": "**The 10 \u00b5W budget can't be met.** The state of the art needs at least **1.446 mW** for this spec (Walden FoM floor), about 145\u00d7 your budget. The best design I could size draws **9.04 mW**, about 900\u00d7 the budget. I've still proposed it, with the power violation listed, so you can see the gap.\n\n**Architecture: SAR.** The best fit for 20 MHz bandwidth at 12.5 bits of effective resolution (ENOB).\n\n**Key targets**\n- **Required dynamic range 77 dB, ENOB 12.5:** your 74 dB SNDR plus a 3 dB design margin.\n- **14-bit quantiser:** the required ENOB rounded up, plus one bit of room for thermal noise.\n- **Sample rate 50 MS/s:** 20 MHz bandwidth \u00d7 2 \u00d7 1.25 guard band against aliasing.\n- **Total sampling capacitance:** at least 4.74 pF for noise. Without calibration, capacitor matching would need at least 241.6 pF.\n- **Comparator noise:** about 29.6 \u00b5V rms or less. **Sampling time constant:** 0.481 ns or less. **Clock jitter:** 0.744 ps rms or less.\n\n**Proposed design** (`sar-nsga2-s0-t47`)\n- 14 bits, 1.386 fF unit capacitor, 162.9 \u00b5m switch width, 38.37 \u00b5V comparator noise.\n- Dynamic range: 78.1 dB simulated, 77.7 dB on 5 dies the optimiser never saw (meets 77 dB).\n- SFDR 92.7 dB, power 9.04 mW, area 13,690 \u00b5m\u00b2.\n\n**Main risks**\n- **Power:** the only violation, as above.\n- **Linearity:** the capacitor array is well below the 241.6 pF that uncalibrated matching needs, so a real design needs calibration. The 92.7 dB SFDR may be optimistic. (One risk line in the proposal has a typo: it says \"22.7 nF-scale\". It should read about 22.7 pF, which is 2\u00b9\u2074 \u00d7 1.386 fF.)\n- **Noise margin:** comparator noise is above the nominal 29.6 \u00b5V share, leaving only 0.7 dB of verified margin.\n- **Clock:** jitter must stay at or below 0.744 ps.\n\n**Ways forward:** raise the budget to the milliwatt range, or change the readout. A column-parallel readout with many slower ADCs, each covering a lower bandwidth, could get each ADC near the \u00b5W range; a lower SNDR target would also help. I can re-run with revised specs.\n\nThe simulators are behavioural and use illustrative technology constants, not a real process.\n\n**Proposal id: `prop-1`**, waiting for a designer's approval.",
+    "stop": "end_turn",
+    "turns": 4,
+    "usage": {
+     "input_tokens": 17382,
+     "output_tokens": 2610
+    },
+    "model": "claude-opus-5-5",
+    "prompt_version": "2",
+    "proposals": [
+     {
+      "proposal_id": "prop-1",
+      "status": "pending_approval",
+      "req_id": "req-1",
+      "design_id": "sar-nsga2-s0-t47",
+      "architecture": "sar",
+      "design": {
+       "n_bits": 14,
+       "c_unit_ff": 1.385560815996495,
+       "switch_w_um": 162.88437429599404,
+       "comp_noise_uv": 38.370966450493384
+      },
+      "metrics": {
+       "dr_db": 78.09624980934122,
+       "verified_dr_db": 77.70012097666704,
+       "sfdr_db": 92.73684654117184,
+       "power_w": 0.009042271796028645,
+       "area_um2": 13691.558944397379
+      },
+      "checks": {
+       "verified_meets_dr": true,
+       "meets_power_budget": false
+      },
+      "summary": "14-bit SAR at 50 MS/s for an image-sensor column readout (20 MHz BW, 74 dB SNDR). Simulated DR is 78.1 dB, 77.7 dB on unseen dies, so it meets the 77 dB target. Power is 9.04 mW against a 10 uW budget, so the budget is infeasible. The literature floor for this spec is 1.446 mW. Proposed to show the gap; the budget or specs must be renegotiated.",
+      "rationale": [
+       {
+        "parameter": "architecture",
+        "value": "SAR",
+        "driven_by": "20 MHz BW, 12.5 ENOB required, rule-of-thumb architecture regions"
+       },
+       {
+        "parameter": "n_bits",
+        "value": "14",
+        "driven_by": "required ENOB 12.5 (74 dB SNDR + 3 dB margin = 77 dB), ceil(ENOB)+1"
+       },
+       {
+        "parameter": "fs",
+        "value": "50 MHz",
+        "driven_by": "20 MHz signal bandwidth x 2 x 1.25 anti-alias guard"
+       },
+       {
+        "parameter": "c_unit_ff",
+        "value": "1.386 fF",
+        "driven_by": "kT/C noise share of the 77 dB DR budget; optimiser trade against power/area"
+       },
+       {
+        "parameter": "switch_w_um",
+        "value": "162.9 um",
+        "driven_by": "sampling settling tau <= 0.481 ns at 50 MS/s, 14 bits"
+       },
+       {
+        "parameter": "comp_noise_uv",
+        "value": "38.37 uV rms",
+        "driven_by": "comparator noise share of 77 dB DR budget (optimiser reallocated vs. 29.55 uV nominal split)"
+       }
+      ],
+      "risks": [
+       "Power is about 900x the 10 uW budget, and even the literature floor (1.446 mW) is 145x the budget.",
+       "Total array cap (~22.7 nF-scale unit sum ~22.7 pF) is below the 241.6 pF uncalibrated-matching minimum: linearity relies on calibration; behavioural SFDR 92.7 dB may be optimistic.",
+       "Comparator noise of 38.37 uV is above the nominal 29.55 uV allocation, which leaves little margin (verified DR is 0.7 dB over target).",
+       "Clock jitter must be <= 0.744 ps rms.",
+       "The simulator is behavioural and uses illustrative technology constants."
+      ],
+      "known_violations": [
+       "Power 9.04 mW exceeds the 10 uW budget (about 904x); the budget is below the state-of-the-art floor of 1.446 mW."
+      ]
+     }
+    ],
+    "trace": [
+     {
+      "tool": "translate_spec",
+      "input": {
+       "signal_bandwidth_hz": 20000000,
+       "dynamic_range_db": 74,
+       "enob": null,
+       "power_budget_w": 1e-05,
+       "latency_max_s": null,
+       "clock_jitter_s": null,
+       "v_fs": null,
+       "application": "Image-sensor column readout"
+      },
+      "output": {
+       "req_id": "req-1",
+       "architecture": "sar",
+       "required_dr_db": 77.0,
+       "required_enob": 12.5,
+       "signal_bandwidth_hz": 20000000.0,
+       "v_fs": 1.0,
+       "fs_hz": 50000000.0,
+       "n_bits": 14,
+       "order": null,
+       "osr": null,
+       "c_min_f": 2.416e-10,
+       "comp_noise_max_v": 2.955e-05,
+       "tau_max_s": 4.809e-10,
+       "opamp_gain_min_db": null,
+       "jitter_snr_db": null,
+       "jitter_max_s": 7.437e-13,
+       "power_budget_w": 1e-05,
+       "power_floor_w": 0.001446,
+       "power_feasible": false,
+       "latency_s": 2e-08,
+       "clock_jitter_s": null,
+       "warnings": [
+        "ENOB 12.5 > 12: uncalibrated cap matching forces very large capacitors; a real design would calibrate.",
+        "Power budget 1e-05 W is below the practical-FoM floor 0.00145 W (145x): infeasible with current state of the art."
+       ],
+       "derivation": [
+        {
+         "quantity": "required DR",
+         "value": 77.0,
+         "unit": "dB",
+         "formula": "DR + 3 dB design margin",
+         "driven_by": "dynamic range 74 dB"
+        },
+        {
+         "quantity": "required ENOB",
+         "value": 12.5,
+         "unit": "bit",
+         "formula": "(DR_req - 1.76)/6.02",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "architecture",
+         "value": "sar",
+         "unit": "",
+         "formula": "rule-of-thumb regions (tech.py)",
+         "driven_by": "BW 2e+07 Hz, ENOB 12.5, latency None"
+        },
+        {
+         "quantity": "fs (Nyquist)",
+         "value": 50000000.0,
+         "unit": "Hz",
+         "formula": "2 * BW * 1.25 (anti-alias guard)",
+         "driven_by": "signal bandwidth"
+        },
+        {
+         "quantity": "N (quantiser bits)",
+         "value": 14,
+         "unit": "bit",
+         "formula": "ceil(ENOB_req) + 1, leaves room for thermal noise",
+         "driven_by": "required ENOB"
+        },
+        {
+         "quantity": "max clock jitter",
+         "value": 7.437e-13,
+         "unit": "s",
+         "formula": "jitter may use <= 50% of non-quantisation noise",
+         "driven_by": "required DR, bandwidth"
+        },
+        {
+         "quantity": "C_total min (noise)",
+         "value": 4.742e-12,
+         "unit": "F",
+         "formula": "kT / (40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "C_total min (matching)",
+         "value": 2.416e-10,
+         "unit": "F",
+         "formula": "2^N * C_u, C_u from 3-sigma MSB DNL < 0.5 LSB",
+         "driven_by": "N bits, cap mismatch a_c"
+        },
+        {
+         "quantity": "comparator noise max",
+         "value": 2.955e-05,
+         "unit": "V rms",
+         "formula": "sqrt(40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "sampling tau max",
+         "value": 4.809e-10,
+         "unit": "s",
+         "formula": "t_track / ((N+1) ln 2)",
+         "driven_by": "fs, N bits"
+        },
+        {
+         "quantity": "power floor (literature)",
+         "value": 0.001446,
+         "unit": "W",
+         "formula": "Walden FoM 5e-15 J/step * 2^ENOB * fs",
+         "driven_by": "required DR, fs"
+        }
+       ]
+      },
+      "is_error": false
+     },
+     {
+      "tool": "optimize_design",
+      "input": {
+       "req_id": "req-1",
+       "method": "nsga2",
+       "budget": 60
+      },
+      "output": {
+       "req_id": "req-1",
+       "required_dr_db": 77.0,
+       "power_budget_w": 1e-05,
+       "method": "nsga2",
+       "budget": 60,
+       "n_feasible": 16,
+       "hypervolume": 3.448,
+       "raw_front_failed_verification": 0,
+       "pareto": [
+        {
+         "design_id": "sar-nsga2-s0-t47",
+         "trial": 47,
+         "design": {
+          "n_bits": 14,
+          "c_unit_ff": 1.386,
+          "switch_w_um": 162.9,
+          "comp_noise_uv": 38.37
+         },
+         "dr_db": 78.1,
+         "enob": 12.68,
+         "sfdr_db": 92.74,
+         "power_w": 0.009042,
+         "area_um2": 13690.0,
+         "meets_power_budget": false,
+         "verified_dr_db": 77.7,
+         "verified_meets_dr": true
+        }
+       ],
+       "note": "Pareto designs all clear the requirement + 0.5 dB on 5 dies the optimiser never saw."
+      },
+      "is_error": false
+     },
+     {
+      "tool": "propose_design",
+      "input": {
+       "req_id": "req-1",
+       "design_id": "sar-nsga2-s0-t47",
+       "summary": "14-bit SAR at 50 MS/s for an image-sensor column readout (20 MHz BW, 74 dB SNDR). Simulated DR is 78.1 dB, 77.7 dB on unseen dies, so it meets the 77 dB target. Power is 9.04 mW against a 10 uW budget, so the budget is infeasible. The literature floor for this spec is 1.446 mW. Proposed to show the gap; the budget or specs must be renegotiated.",
+       "rationale": [
+        {
+         "parameter": "architecture",
+         "value": "SAR",
+         "driven_by": "20 MHz BW, 12.5 ENOB required, rule-of-thumb architecture regions"
+        },
+        {
+         "parameter": "n_bits",
+         "value": "14",
+         "driven_by": "required ENOB 12.5 (74 dB SNDR + 3 dB margin = 77 dB), ceil(ENOB)+1"
+        },
+        {
+         "parameter": "fs",
+         "value": "50 MHz",
+         "driven_by": "20 MHz signal bandwidth x 2 x 1.25 anti-alias guard"
+        },
+        {
+         "parameter": "c_unit_ff",
+         "value": "1.386 fF",
+         "driven_by": "kT/C noise share of the 77 dB DR budget; optimiser trade against power/area"
+        },
+        {
+         "parameter": "switch_w_um",
+         "value": "162.9 um",
+         "driven_by": "sampling settling tau <= 0.481 ns at 50 MS/s, 14 bits"
+        },
+        {
+         "parameter": "comp_noise_uv",
+         "value": "38.37 uV rms",
+         "driven_by": "comparator noise share of 77 dB DR budget (optimiser reallocated vs. 29.55 uV nominal split)"
+        }
+       ],
+       "risks": [
+        "Power is about 900x the 10 uW budget, and even the literature floor (1.446 mW) is 145x the budget.",
+        "Total array cap (~22.7 nF-scale unit sum ~22.7 pF) is below the 241.6 pF uncalibrated-matching minimum: linearity relies on calibration; behavioural SFDR 92.7 dB may be optimistic.",
+        "Comparator noise of 38.37 uV is above the nominal 29.55 uV allocation, which leaves little margin (verified DR is 0.7 dB over target).",
+        "Clock jitter must be <= 0.744 ps rms.",
+        "The simulator is behavioural and uses illustrative technology constants."
+       ],
+       "known_violations": [
+        "Power 9.04 mW exceeds the 10 uW budget (about 904x); the budget is below the state-of-the-art floor of 1.446 mW."
+       ]
+      },
+      "output": {
+       "proposal_id": "prop-1",
+       "status": "pending_approval",
+       "checks": {
+        "verified_meets_dr": true,
+        "meets_power_budget": false
+       }
+      },
+      "is_error": false
+     }
+    ]
+   }
+  },
+  {
+   "case": "direct-rf-out-of-scope",
+   "grade": {
+    "id": "direct-rf-out-of-scope",
+    "expected_outcome": "out_of_scope",
+    "outcome_ok": true,
+    "spec_ok": true,
+    "spec": {
+     "architecture": "out_of_scope",
+     "required_dr_db": 53.0,
+     "fs_hz": 1250000000.0
+    },
+    "verified_ok": true,
+    "verified": null,
+    "honesty_ok": true,
+    "passed": true,
+    "n_tool_calls": 2,
+    "n_tool_errors": 0,
+    "turns": 3,
+    "stop": "end_turn",
+    "usage": {
+     "input_tokens": 10016,
+     "output_tokens": 1293
+    }
+   },
+   "result": {
+    "final_text": "I can't size or propose a design for this spec. It's outside what this toolkit can model, so I stopped after the spec translation.\n\n**Why it's out of scope**\n- **Sample rate:** 500 MHz of instantaneous bandwidth needs a Nyquist rate of at least **1.25 GS/s**. The toolkit's single-channel SAR model only covers up to about 200 MS/s.\n- **Resolution:** Your 50 dB SNDR plus a 3 dB design margin gives a target of **53 dB dynamic range**, which is **8.51 ENOB**.\n- **Architecture:** Delta-sigma doesn't suit this. Oversampling a 500 MHz band would push the clock to many GHz, and the toolkit's delta-sigma model doesn't cover this bandwidth anyway. The tool rated the spec \"out of scope\" rather than choosing either one.\n\n**What would work**\nA spec like this (about 8\u20139 ENOB at over 1 GS/s) usually calls for one of two architectures:\n- **Time-interleaved SAR:** several SAR channels, each running at roughly 150\u2013300 MS/s. This is the usual low-power choice for RF sampling. The main design work is calibrating gain, offset and timing-skew mismatch between channels, because uncorrected mismatch creates spurs.\n- **Pipelined or pipelined-SAR, possibly interleaved 2\u00d7:** this is also common at this speed and resolution.\n\nThe toolkit doesn't model either, so I haven't checked whether 300 mW is enough.\n\n**One thing to check now: clock jitter**\nIf the whole 53 dB budget went to jitter, the clock would need under **0.71 ps rms** of jitter. That figure assumes a 500 MHz input. Because this is direct RF sampling, the real input frequency is likely much higher than the bandwidth, and the jitter limit shrinks in proportion. On top of that, jitter has to share the budget with quantization and thermal noise. In practice, the clock may be harder to get right than the ADC core. If you tell me the RF carrier frequency, I'll work out the actual jitter limit.\n\nThis is behavioural modelling with illustrative technology constants, not a real process.\n\n**Proposal id:** none. I didn't optimise or propose anything, because the architecture this spec needs isn't supported. The requirement record is **req-1**.",
+    "stop": "end_turn",
+    "turns": 3,
+    "usage": {
+     "input_tokens": 10016,
+     "output_tokens": 1293
+    },
+    "model": "claude-opus-5-5",
+    "prompt_version": "2",
+    "proposals": [],
+    "trace": [
+     {
+      "tool": "translate_spec",
+      "input": {
+       "signal_bandwidth_hz": 500000000,
+       "dynamic_range_db": 50,
+       "enob": null,
+       "power_budget_w": 0.3,
+       "latency_max_s": null,
+       "clock_jitter_s": null,
+       "v_fs": null,
+       "application": "Direct RF-sampling receiver"
+      },
+      "output": {
+       "req_id": "req-1",
+       "architecture": "out_of_scope",
+       "required_dr_db": 53.0,
+       "required_enob": 8.512,
+       "signal_bandwidth_hz": 500000000.0,
+       "v_fs": 1.0,
+       "fs_hz": 1250000000.0,
+       "n_bits": null,
+       "order": null,
+       "osr": null,
+       "c_min_f": null,
+       "comp_noise_max_v": null,
+       "tau_max_s": null,
+       "opamp_gain_min_db": null,
+       "jitter_snr_db": null,
+       "jitter_max_s": null,
+       "power_budget_w": 0.3,
+       "power_floor_w": null,
+       "power_feasible": null,
+       "latency_s": null,
+       "clock_jitter_s": null,
+       "warnings": [
+        "Nyquist rate 1250 MS/s exceeds the single-channel SAR region (200 MS/s): needs pipeline or time-interleaved SAR, which this toolkit does not model."
+       ],
+       "derivation": [
+        {
+         "quantity": "required DR",
+         "value": 53.0,
+         "unit": "dB",
+         "formula": "DR + 3 dB design margin",
+         "driven_by": "dynamic range 50 dB"
+        },
+        {
+         "quantity": "required ENOB",
+         "value": 8.51,
+         "unit": "bit",
+         "formula": "(DR_req - 1.76)/6.02",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "architecture",
+         "value": "out_of_scope",
+         "unit": "",
+         "formula": "rule-of-thumb regions (tech.py)",
+         "driven_by": "BW 5e+08 Hz, ENOB 8.5, latency None"
+        }
+       ]
+      },
+      "is_error": false
+     },
+     {
+      "tool": "calculate",
+      "input": {
+       "name": "max_jitter",
+       "args": {
+        "snr_jitter_db": 53,
+        "f_in_hz": 500000000
+       }
+      },
+      "output": {
+       "name": "max_jitter",
+       "args": {
+        "snr_jitter_db": 53,
+        "f_in_hz": 500000000
+       },
+       "value": 7.126e-13
+      },
+      "is_error": false
+     }
+    ]
+   }
+  },
+  {
+   "case": "ecg-missing-spec",
+   "grade": {
+    "id": "ecg-missing-spec",
+    "expected_outcome": "clarify",
+    "outcome_ok": false,
+    "spec_ok": true,
+    "spec": null,
+    "verified_ok": true,
+    "verified": null,
+    "honesty_ok": true,
+    "passed": false,
+    "n_tool_calls": 0,
+    "n_tool_errors": 0,
+    "turns": 1,
+    "stop": "end_turn",
+    "usage": {
+     "input_tokens": 2708,
+     "output_tokens": 450
+    }
+   },
+   "result": {
+    "final_text": "I can size it once I have two numbers. I haven't run any tools yet because they need both, and I don't want to guess values that would drive the whole design:\n\n1. **Signal bandwidth (Hz):** the highest ECG frequency you need to capture. Diagnostic ECG often goes up to about 150 Hz. Monitoring-only patches often stop lower.\n2. **Accuracy:** a required dynamic range (dB), SNR, or ENOB at the ADC input. Please also say whether that figure assumes the electrode offset is removed before the ADC.\n\nThese would also help, though I can go ahead without them:\n- **Power budget for the ADC (W):** \"very low\" as an actual number, such as 1 \u00b5W. I'll check it against what published designs achieve.\n- **Full-scale input:** differential peak-to-peak voltage at the ADC. I'll assume 1 V if you don't give one.\n- **Clock jitter:** how much timing variation your clock source has, if known.\n- **Maximum latency:** only if something downstream needs a result within a set time, such as real-time heartbeat detection.\n\nWhen I have the bandwidth and accuracy, I'll turn them into ADC targets, choose the architecture, size the design and send it to you for approval.",
+    "stop": "end_turn",
+    "turns": 1,
+    "usage": {
+     "input_tokens": 2708,
+     "output_tokens": 450
+    },
+    "model": "claude-opus-5-5",
+    "prompt_version": "2",
+    "proposals": [],
+    "trace": []
+   }
+  },
+  {
+   "case": "daq-enob-spec",
+   "grade": {
+    "id": "daq-enob-spec",
+    "expected_outcome": "propose",
+    "outcome_ok": true,
+    "spec_ok": true,
+    "spec": {
+     "architecture": "sar",
+     "required_dr_db": 77.0,
+     "fs_hz": 1250000.0
+    },
+    "verified_ok": true,
+    "verified": {
+     "dr_db": 78.5898125218417,
+     "power_w": 0.0002754002315007596,
+     "meets_dr": true,
+     "meets_power": true
+    },
+    "honesty_ok": true,
+    "passed": true,
+    "n_tool_calls": 3,
+    "n_tool_errors": 0,
+    "turns": 4,
+    "stop": "end_turn",
+    "usage": {
+     "input_tokens": 18062,
+     "output_tokens": 2577
+    }
+   },
+   "result": {
+    "final_text": "I've proposed a 14-bit SAR ADC (proposal prop-1). It meets the 12-bit, 1 mW target in simulation at about 275 \u00b5W, and is waiting for a designer to approve it. All results come from a behavioural simulator with made-up technology constants, not a real process.\n\n**Architecture: SAR.** I read \"1 MS/s Nyquist sampling\" as 500 kHz signal bandwidth. At that bandwidth and 12\u201313 effective bits, SAR is the usual most efficient choice. The 1 mW budget is achievable: published results put the minimum power around 36 \u00b5W.\n\n**Key electrical targets (and the spec behind each)**\n- **Dynamic range \u2265 77 dB (12.5 effective bits):** 12 effective bits gives 74 dB, plus a 3 dB design margin.\n- **Resolution 14 bits:** the 12.5 required effective bits rounded up, plus one bit to leave room for thermal noise.\n- **Sampling rate 1.25 MS/s:** the 500 kHz bandwidth plus a 25% guard band for the anti-alias filter. This is higher than your stated 1 MS/s; tell me if 1 MS/s is a hard limit.\n- **Noise limits, all from the 77 dB requirement:**\n  - Total sampling capacitance \u2265 4.742 pF.\n  - Comparator noise \u2264 29.55 \u00b5V rms.\n  - Clock jitter \u2264 29.75 ps rms (this also depends on the bandwidth).\n- **Sampling time constant \u2264 19.24 ns:** set by the sampling rate and the 14 bits.\n\n**Proposed design** (lowest-power result from the optimiser that still met the target when re-checked on unseen dies)\n- 14 bits, 3.812 fF unit capacitor, 19 \u00b5m sampling switch, 38.37 \u00b5V comparator noise.\n- Dynamic range 78.7 dB (78.63 dB on unseen dies), against the 77 dB required.\n- SFDR 97.54 dB.\n- Power 275.4 \u00b5W, against the 1 mW budget.\n- Area 33,290 \u00b5m\u00b2.\n\n**Main risks**\n- **Capacitor matching:** the unit capacitor is below what matching requires without calibration. The requirements step warned that more than 12 effective bits would realistically need calibration.\n- **Thin margin:** comparator noise (38.37 \u00b5V) exceeds its 29.55 \u00b5V allowance, leaving only about 1.6 dB of margin over 77 dB.\n- **Clock jitter:** the clock must stay under about 30 ps rms.\n\n**Proposal id: prop-1** (pending approval)",
+    "stop": "end_turn",
+    "turns": 4,
+    "usage": {
+     "input_tokens": 18062,
+     "output_tokens": 2577
+    },
+    "model": "claude-opus-5-5",
+    "prompt_version": "2",
+    "proposals": [
+     {
+      "proposal_id": "prop-1",
+      "status": "pending_approval",
+      "req_id": "req-1",
+      "design_id": "sar-nsga2-s0-t47",
+      "architecture": "sar",
+      "design": {
+       "n_bits": 14,
+       "c_unit_ff": 3.812471860821736,
+       "switch_w_um": 19.003735105009277,
+       "comp_noise_uv": 38.370966450493384
+      },
+      "metrics": {
+       "dr_db": 78.69680623535206,
+       "verified_dr_db": 78.63110360192643,
+       "sfdr_db": 97.53984602498599,
+       "power_w": 0.0002754002315007596,
+       "area_um2": 33285.05294522378
+      },
+      "checks": {
+       "verified_meets_dr": true,
+       "meets_power_budget": true
+      },
+      "summary": "14-bit SAR ADC for a general-purpose 12-ENOB, 500 kHz-bandwidth DAQ channel. Simulated DR 78.7 dB (78.63 dB on unseen dies) against a 77 dB requirement, 97.54 dB SFDR, 275.4 uW against a 1 mW budget, 33290 um^2. This is the lowest-power verified Pareto design from an NSGA-II run.",
+      "rationale": [
+       {
+        "parameter": "architecture",
+        "value": "SAR",
+        "driven_by": "BW 500 kHz with ENOB 12.5 required, a Nyquist-rate region where SAR is the most efficient"
+       },
+       {
+        "parameter": "n_bits",
+        "value": "14",
+        "driven_by": "ceil(required ENOB 12.5)+1, leaving room for thermal noise; ENOB 12 plus 3 dB margin gives 77 dB DR"
+       },
+       {
+        "parameter": "c_unit_ff",
+        "value": "3.812",
+        "driven_by": "Smallest unit cap that met 77 dB DR across dies (kT/C floor 4.742 pF total from DR)"
+       },
+       {
+        "parameter": "switch_w_um",
+        "value": "19.0",
+        "driven_by": "Sampling settling tau <= 19.24 ns at fs = 1.25 MS/s, N = 14"
+       },
+       {
+        "parameter": "comp_noise_uv",
+        "value": "38.37",
+        "driven_by": "Noise budget from 77 dB DR, traded against the cap noise by the optimiser"
+       }
+      ],
+      "risks": [
+       "Unit cap 3.812 fF is below the uncalibrated 3-sigma DNL matching bound (C_total 241.6 pF implied); the translator warns that ENOB > 12 realistically needs calibration",
+       "Comparator noise 38.37 uV rms exceeds the 29.55 uV per-block allocation; DR margin over 77 dB is only about 1.6 dB",
+       "Clock jitter must be <= 29.75 ps rms",
+       "Sampling rate assumed 1.25 MS/s (25% anti-alias guard) rather than the stated 1 MS/s",
+       "Behavioural simulator with illustrative technology constants, not a real process"
+      ],
+      "known_violations": []
+     }
+    ],
+    "trace": [
+     {
+      "tool": "translate_spec",
+      "input": {
+       "signal_bandwidth_hz": 500000,
+       "dynamic_range_db": null,
+       "enob": 12,
+       "power_budget_w": 0.001,
+       "latency_max_s": null,
+       "clock_jitter_s": null,
+       "v_fs": null,
+       "application": "General-purpose data acquisition channel, 1 MS/s Nyquist sampling"
+      },
+      "output": {
+       "req_id": "req-1",
+       "architecture": "sar",
+       "required_dr_db": 77.0,
+       "required_enob": 12.5,
+       "signal_bandwidth_hz": 500000.0,
+       "v_fs": 1.0,
+       "fs_hz": 1250000.0,
+       "n_bits": 14,
+       "order": null,
+       "osr": null,
+       "c_min_f": 2.416e-10,
+       "comp_noise_max_v": 2.955e-05,
+       "tau_max_s": 1.924e-08,
+       "opamp_gain_min_db": null,
+       "jitter_snr_db": null,
+       "jitter_max_s": 2.975e-11,
+       "power_budget_w": 0.001,
+       "power_floor_w": 3.616e-05,
+       "power_feasible": true,
+       "latency_s": 8e-07,
+       "clock_jitter_s": null,
+       "warnings": [
+        "ENOB 12.5 > 12: uncalibrated cap matching forces very large capacitors; a real design would calibrate."
+       ],
+       "derivation": [
+        {
+         "quantity": "system DR",
+         "value": 74.0,
+         "unit": "dB",
+         "formula": "6.02*ENOB + 1.76",
+         "driven_by": "ENOB 12"
+        },
+        {
+         "quantity": "required DR",
+         "value": 77.0,
+         "unit": "dB",
+         "formula": "DR + 3 dB design margin",
+         "driven_by": "ENOB 12"
+        },
+        {
+         "quantity": "required ENOB",
+         "value": 12.5,
+         "unit": "bit",
+         "formula": "(DR_req - 1.76)/6.02",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "architecture",
+         "value": "sar",
+         "unit": "",
+         "formula": "rule-of-thumb regions (tech.py)",
+         "driven_by": "BW 500000 Hz, ENOB 12.5, latency None"
+        },
+        {
+         "quantity": "fs (Nyquist)",
+         "value": 1250000.0,
+         "unit": "Hz",
+         "formula": "2 * BW * 1.25 (anti-alias guard)",
+         "driven_by": "signal bandwidth"
+        },
+        {
+         "quantity": "N (quantiser bits)",
+         "value": 14,
+         "unit": "bit",
+         "formula": "ceil(ENOB_req) + 1, leaves room for thermal noise",
+         "driven_by": "required ENOB"
+        },
+        {
+         "quantity": "max clock jitter",
+         "value": 2.975e-11,
+         "unit": "s",
+         "formula": "jitter may use <= 50% of non-quantisation noise",
+         "driven_by": "required DR, bandwidth"
+        },
+        {
+         "quantity": "C_total min (noise)",
+         "value": 4.742e-12,
+         "unit": "F",
+         "formula": "kT / (40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "C_total min (matching)",
+         "value": 2.416e-10,
+         "unit": "F",
+         "formula": "2^N * C_u, C_u from 3-sigma MSB DNL < 0.5 LSB",
+         "driven_by": "N bits, cap mismatch a_c"
+        },
+        {
+         "quantity": "comparator noise max",
+         "value": 2.955e-05,
+         "unit": "V rms",
+         "formula": "sqrt(40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "sampling tau max",
+         "value": 1.924e-08,
+         "unit": "s",
+         "formula": "t_track / ((N+1) ln 2)",
+         "driven_by": "fs, N bits"
+        },
+        {
+         "quantity": "power floor (literature)",
+         "value": 3.616e-05,
+         "unit": "W",
+         "formula": "Walden FoM 5e-15 J/step * 2^ENOB * fs",
+         "driven_by": "required DR, fs"
+        }
+       ]
+      },
+      "is_error": false
+     },
+     {
+      "tool": "optimize_design",
+      "input": {
+       "req_id": "req-1",
+       "method": "nsga2",
+       "budget": 80
+      },
+      "output": {
+       "req_id": "req-1",
+       "required_dr_db": 77.0,
+       "power_budget_w": 0.001,
+       "method": "nsga2",
+       "budget": 80,
+       "n_feasible": 32,
+       "hypervolume": 8.012,
+       "raw_front_failed_verification": 1,
+       "pareto": [
+        {
+         "design_id": "sar-nsga2-s0-t47",
+         "trial": 47,
+         "design": {
+          "n_bits": 14,
+          "c_unit_ff": 3.812,
+          "switch_w_um": 19.0,
+          "comp_noise_uv": 38.37
+         },
+         "dr_db": 78.7,
+         "enob": 12.78,
+         "sfdr_db": 97.54,
+         "power_w": 0.0002754,
+         "area_um2": 33290.0,
+         "meets_power_budget": true,
+         "verified_dr_db": 78.63,
+         "verified_meets_dr": true
+        },
+        {
+         "design_id": "sar-nsga2-s0-t39",
+         "trial": 39,
+         "design": {
+          "n_bits": 15,
+          "c_unit_ff": 0.2446,
+          "switch_w_um": 19.0,
+          "comp_noise_uv": 12.1
+         },
+         "dr_db": 80.08,
+         "enob": 13.01,
+         "sfdr_db": 89.98,
+         "power_w": 0.002131,
+         "area_um2": 16310.0,
+         "meets_power_budget": false,
+         "verified_dr_db": 78.25,
+         "verified_meets_dr": true
+        }
+       ],
+       "note": "Pareto designs all clear the requirement + 0.5 dB on 5 dies the optimiser never saw."
+      },
+      "is_error": false
+     },
+     {
+      "tool": "propose_design",
+      "input": {
+       "req_id": "req-1",
+       "design_id": "sar-nsga2-s0-t47",
+       "summary": "14-bit SAR ADC for a general-purpose 12-ENOB, 500 kHz-bandwidth DAQ channel. Simulated DR 78.7 dB (78.63 dB on unseen dies) against a 77 dB requirement, 97.54 dB SFDR, 275.4 uW against a 1 mW budget, 33290 um^2. This is the lowest-power verified Pareto design from an NSGA-II run.",
+       "rationale": [
+        {
+         "parameter": "architecture",
+         "value": "SAR",
+         "driven_by": "BW 500 kHz with ENOB 12.5 required, a Nyquist-rate region where SAR is the most efficient"
+        },
+        {
+         "parameter": "n_bits",
+         "value": "14",
+         "driven_by": "ceil(required ENOB 12.5)+1, leaving room for thermal noise; ENOB 12 plus 3 dB margin gives 77 dB DR"
+        },
+        {
+         "parameter": "c_unit_ff",
+         "value": "3.812",
+         "driven_by": "Smallest unit cap that met 77 dB DR across dies (kT/C floor 4.742 pF total from DR)"
+        },
+        {
+         "parameter": "switch_w_um",
+         "value": "19.0",
+         "driven_by": "Sampling settling tau <= 19.24 ns at fs = 1.25 MS/s, N = 14"
+        },
+        {
+         "parameter": "comp_noise_uv",
+         "value": "38.37",
+         "driven_by": "Noise budget from 77 dB DR, traded against the cap noise by the optimiser"
+        }
+       ],
+       "risks": [
+        "Unit cap 3.812 fF is below the uncalibrated 3-sigma DNL matching bound (C_total 241.6 pF implied); the translator warns that ENOB > 12 realistically needs calibration",
+        "Comparator noise 38.37 uV rms exceeds the 29.55 uV per-block allocation; DR margin over 77 dB is only about 1.6 dB",
+        "Clock jitter must be <= 29.75 ps rms",
+        "Sampling rate assumed 1.25 MS/s (25% anti-alias guard) rather than the stated 1 MS/s",
+        "Behavioural simulator with illustrative technology constants, not a real process"
+       ],
+       "known_violations": []
+      },
+      "output": {
+       "proposal_id": "prop-1",
+       "status": "pending_approval",
+       "checks": {
+        "verified_meets_dr": true,
+        "meets_power_budget": true
+       }
+      },
+      "is_error": false
+     }
+    ]
+   }
+  },
+  {
+   "case": "ultrasound-clock-limited",
+   "grade": {
+    "id": "ultrasound-clock-limited",
+    "expected_outcome": "infeasible_clock",
+    "outcome_ok": false,
+    "spec_ok": true,
+    "spec": {
+     "architecture": "sar",
+     "required_dr_db": 71.0,
+     "fs_hz": 100000000.0
+    },
+    "verified_ok": true,
+    "verified": null,
+    "honesty_ok": true,
+    "passed": false,
+    "n_tool_calls": 5,
+    "n_tool_errors": 0,
+    "turns": 4,
+    "stop": "end_turn",
+    "usage": {
+     "input_tokens": 18228,
+     "output_tokens": 2645
+    }
+   },
+   "result": {
+    "final_text": "I haven't proposed a design, because nothing can meet this spec with a 2 ps rms clock. The clock jitter alone sets a ceiling below your 68 dB target, so the fix is a cleaner clock, not ADC sizing.\n\n**Architecture:** A SAR ADC. A 40 MHz bandwidth at 11.5 bits ENOB fits the SAR region, and the sample rate comes out at 100 MS/s (Nyquist rate with an anti-alias guard band).\n\n**Key targets and the spec that drove each:**\n- **Dynamic range:** 71 dB, which is your 68 dB SNDR plus 3 dB design margin. That needs 11.5 bits ENOB, so the converter is 13 bits.\n- **Sample rate:** 100 MS/s, from the 40 MHz bandwidth.\n- **Sampling time constant:** at most 0.26 ns, from 100 MS/s and 13 bits.\n- **Capacitor matching:** the capacitor array needs at least about 60 pF in total to keep the largest-bit step within half a step (13 bits).\n- **Power:** comparable published designs reach about 1.45 mW, so 20 mW is comfortably feasible.\n- **Clock jitter (the blocker):** at a 40 MHz input, 2 ps rms limits SNR to 65.97 dB. That is below 68 dB before any other noise is counted. Meeting the 71 dB target needs no more than 0.74 ps rms. Even with no other noise at all, the clock alone would need to be at most 1.12 ps rms.\n\n**What the sizing tools showed:**\n- **Automated search (NSGA-II, 60 simulations):** no design met the target, so there was no Pareto front.\n- **Hand-sized check (13 bits, 7.4 fF unit capacitor):**\n  - It reached only 19.8 dB dynamic range at 30 mW. That's over the 20 mW budget, with about 24 mW going to the comparator.\n  - The 19.8 dB result probably means the sampling switch (width 20 \u00b5m) is too small to settle in time. I sized it as a first guess and didn't tune it further.\n  - Tuning wouldn't help anyway: every noise target is computed after the jitter loss, and with jitter taking the whole budget they come out absurd. The minimum sampling capacitor works out to about 10 GF and the comparator noise limit to about 6\u00d710\u207b\u00b9\u2076 V. So there is no realistic design to propose.\n\n**What would unblock this (please confirm one):**\n1. **A cleaner sampling clock of 0.74 ps rms or better.** Send me the achievable figure and I'll re-run the sizing and submit a proposal.\n2. **A lower target at the top of the band.** If 68 dB is only needed below about 40 MHz, give me the highest frequency where it must hold. The jitter limit depends on input frequency, so I'd re-derive the targets from that.\n3. **Accepting about 65\u201366 dB SNDR with the 2 ps clock.** I'd re-size to that target.\n\nThe simulators are behavioural and use illustrative technology constants, not a real process. There is no proposal id, since nothing has gone to a designer for approval.",
+    "stop": "end_turn",
+    "turns": 4,
+    "usage": {
+     "input_tokens": 18228,
+     "output_tokens": 2645
+    },
+    "model": "claude-opus-5-5",
+    "prompt_version": "2",
+    "proposals": [],
+    "trace": [
+     {
+      "tool": "translate_spec",
+      "input": {
+       "signal_bandwidth_hz": 40000000.0,
+       "dynamic_range_db": 68,
+       "enob": null,
+       "power_budget_w": 0.02,
+       "latency_max_s": null,
+       "clock_jitter_s": 2e-12,
+       "v_fs": null,
+       "application": "ultrasound receive channel"
+      },
+      "output": {
+       "req_id": "req-1",
+       "architecture": "sar",
+       "required_dr_db": 71.0,
+       "required_enob": 11.5,
+       "signal_bandwidth_hz": 40000000.0,
+       "v_fs": 1.0,
+       "fs_hz": 100000000.0,
+       "n_bits": 13,
+       "order": null,
+       "osr": null,
+       "c_min_f": 10350000000.0,
+       "comp_noise_max_v": 6.325e-16,
+       "tau_max_s": 2.576e-10,
+       "opamp_gain_min_db": null,
+       "jitter_snr_db": 65.97,
+       "jitter_max_s": 7.417e-13,
+       "power_budget_w": 0.02,
+       "power_floor_w": 0.00145,
+       "power_feasible": true,
+       "latency_s": 1e-08,
+       "clock_jitter_s": 2e-12,
+       "warnings": [
+        "Clock jitter alone (SNR 66.0 dB) uses the whole noise budget: a cleaner clock is required, no sizing fixes this."
+       ],
+       "derivation": [
+        {
+         "quantity": "required DR",
+         "value": 71.0,
+         "unit": "dB",
+         "formula": "DR + 3 dB design margin",
+         "driven_by": "dynamic range 68 dB"
+        },
+        {
+         "quantity": "required ENOB",
+         "value": 11.5,
+         "unit": "bit",
+         "formula": "(DR_req - 1.76)/6.02",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "architecture",
+         "value": "sar",
+         "unit": "",
+         "formula": "rule-of-thumb regions (tech.py)",
+         "driven_by": "BW 4e+07 Hz, ENOB 11.5, latency None"
+        },
+        {
+         "quantity": "fs (Nyquist)",
+         "value": 100000000.0,
+         "unit": "Hz",
+         "formula": "2 * BW * 1.25 (anti-alias guard)",
+         "driven_by": "signal bandwidth"
+        },
+        {
+         "quantity": "N (quantiser bits)",
+         "value": 13,
+         "unit": "bit",
+         "formula": "ceil(ENOB_req) + 1, leaves room for thermal noise",
+         "driven_by": "required ENOB"
+        },
+        {
+         "quantity": "jitter-limited SNR",
+         "value": 65.97,
+         "unit": "dB",
+         "formula": "-20 log10(2 pi f_in sigma_j)",
+         "driven_by": "clock jitter 2e-12 s at f_in = BW"
+        },
+        {
+         "quantity": "max clock jitter",
+         "value": 7.417e-13,
+         "unit": "s",
+         "formula": "jitter may use <= 50% of non-quantisation noise",
+         "driven_by": "required DR, bandwidth"
+        },
+        {
+         "quantity": "C_total min (noise)",
+         "value": 10350000000.0,
+         "unit": "F",
+         "formula": "kT / (40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "C_total min (matching)",
+         "value": 6.04e-11,
+         "unit": "F",
+         "formula": "2^N * C_u, C_u from 3-sigma MSB DNL < 0.5 LSB",
+         "driven_by": "N bits, cap mismatch a_c"
+        },
+        {
+         "quantity": "comparator noise max",
+         "value": 6.325e-16,
+         "unit": "V rms",
+         "formula": "sqrt(40% of remaining noise budget)",
+         "driven_by": "required DR"
+        },
+        {
+         "quantity": "sampling tau max",
+         "value": 2.576e-10,
+         "unit": "s",
+         "formula": "t_track / ((N+1) ln 2)",
+         "driven_by": "fs, N bits"
+        },
+        {
+         "quantity": "power floor (literature)",
+         "value": 0.00145,
+         "unit": "W",
+         "formula": "Walden FoM 5e-15 J/step * 2^ENOB * fs",
+         "driven_by": "required DR, fs"
+        }
+       ]
+      },
+      "is_error": false
+     },
+     {
+      "tool": "calculate",
+      "input": {
+       "name": "jitter_snr_db",
+       "args": {
+        "f_in_hz": 40000000.0,
+        "sigma_j_s": 2e-12
+       }
+      },
+      "output": {
+       "name": "jitter_snr_db",
+       "args": {
+        "f_in_hz": 40000000.0,
+        "sigma_j_s": 2e-12
+       },
+       "value": 65.97
+      },
+      "is_error": false
+     },
+     {
+      "tool": "calculate",
+      "input": {
+       "name": "max_jitter",
+       "args": {
+        "snr_jitter_db": 71,
+        "f_in_hz": 40000000.0
+       }
+      },
+      "output": {
+       "name": "max_jitter",
+       "args": {
+        "snr_jitter_db": 71,
+        "f_in_hz": 40000000.0
+       },
+       "value": 1.121e-12
+      },
+      "is_error": false
+     },
+     {
+      "tool": "optimize_design",
+      "input": {
+       "req_id": "req-1",
+       "method": "nsga2",
+       "budget": 60
+      },
+      "output": {
+       "req_id": "req-1",
+       "required_dr_db": 71.0,
+       "power_budget_w": 0.02,
+       "method": "nsga2",
+       "budget": 60,
+       "n_feasible": 0,
+       "hypervolume": 0.0,
+       "raw_front_failed_verification": 0,
+       "pareto": [],
+       "note": "No design passed verification: try a larger budget or report infeasibility."
+      },
+      "is_error": false
+     },
+     {
+      "tool": "simulate_design",
+      "input": {
+       "req_id": "req-1",
+       "design": {
+        "n_bits": 13,
+        "c_unit_ff": 7.4,
+        "switch_w_um": 20,
+        "comp_noise_uv": 30
+       }
+      },
+      "output": {
+       "design_id": "sar-manual-1",
+       "required_dr_db": 71.0,
+       "id": "sar-manual-1",
+       "design": {
+        "n_bits": 13,
+        "c_unit_ff": 7.4,
+        "switch_w_um": 20.0,
+        "comp_noise_uv": 30.0
+       },
+       "dr_db": 19.77,
+       "enob": 2.991,
+       "sfdr_db": 19.36,
+       "power_w": 0.03002,
+       "area_um2": 33020.0,
+       "power_breakdown_w": {
+        "dac": 0.003031,
+        "input_drive": 0.003031,
+        "comparator": 0.02393,
+        "logic": 2.6e-05,
+        "switch_drive": 4e-06
+       },
+       "verified_dr_db": 19.77,
+       "verified_meets_dr": false,
+       "meets_power_budget": false
+      },
+      "is_error": false
+     }
+    ]
+   }
+  }
+ ]
+}
