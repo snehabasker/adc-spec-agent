@@ -56,3 +56,39 @@ def test_cli_translate_incomplete_spec_exits_2(capsys):
 
 def test_cli_decide_unknown_proposal(tmp_path, capsys):
     assert main(["decide", "nope/prop-1", "approve", "--by", "me", "--runs", str(tmp_path)]) == 2
+
+
+def test_regrade_writes_a_new_file_and_keeps_the_original(tmp_path):
+    import json
+    import shutil
+    from pathlib import Path
+
+    from adcagent.cli import regrade_file
+    from adcagent.evaluate import load_cases
+
+    src = Path(__file__).parents[1] / "results" / "agent_eval_20261217-195328.json"
+    run = tmp_path / src.name
+    shutil.copy(src, run)
+    before = run.read_text(encoding="utf-8")
+    out = regrade_file(run, load_cases())
+    assert run.read_text(encoding="utf-8") == before
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["regraded_from"]["failed"] == ["ultrasound-clock-limited"]
+    assert data["summary"]["failed"] == [] and data["summary"]["pass_rate"] == 1.0
+    assert all(r["grade"]["passed"] for r in data["records"])
+
+
+def test_regrade_refuses_a_run_with_unknown_cases(tmp_path):
+    import json
+
+    import pytest
+
+    from adcagent.cli import regrade_file
+    from adcagent.evaluate import load_cases
+
+    run = tmp_path / "run.json"
+    run.write_text(json.dumps({"summary": {"pass_rate": 1.0},
+                               "records": [{"case": "no-such-case", "result": {},
+                                            "grade": {"passed": True}}]}))
+    with pytest.raises(SystemExit, match="no-such-case"):
+        regrade_file(run, load_cases())

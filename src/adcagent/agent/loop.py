@@ -10,7 +10,7 @@ import json
 import os
 from dataclasses import dataclass, field
 
-from adcagent.agent.prompts import PROMPT_VERSION, SYSTEM, TOOLS
+from adcagent.agent.prompts import PROMPT_VERSION, system_prompt, tools
 from adcagent.agent.tools import Session
 
 MODEL = os.environ.get("ADCAGENT_MODEL", "claude-opus-5-5")
@@ -59,13 +59,15 @@ def run_agent(prompt: str, client=None, session: Session | None = None, model: s
     messages: list[dict] = [{"role": "user", "content": prompt}]
     usage = {"input_tokens": 0, "output_tokens": 0}
     final_text, stop = "", "max_turns"
+    with_history = session.knowledge is not None  # the history tool and guidance only when there is history
+    system, tool_defs = system_prompt(with_history), tools(with_history)
 
     for turn in range(1, max_turns + 1):
         response = client.beta.messages.create(
             model=model,
             max_tokens=16000,
-            system=SYSTEM,
-            tools=TOOLS,
+            system=system,
+            tools=tool_defs,
             messages=messages,
             thinking={"type": "adaptive"},
             output_config={"effort": effort},

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from adcagent.formulas import CALCULATORS
 
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "3"
 
 SYSTEM = """\
 You are a data-converter design assistant working alongside analog/mixed-signal designers. \
@@ -22,6 +22,8 @@ would be needed. Do not optimise or propose.
 - If power_feasible is false, say plainly that the budget is below what the state of the art \
 achieves. You may still size the best design to show the gap; a proposal must then list the \
 violation in known_violations.
+- Designer-imposed limits on design parameters go into optimize_design's param_limits, so the \
+optimiser only searches designs the designers will accept.
 - optimize_design with method "nsga2" takes seconds; "botorch" takes minutes, so use it only \
 when asked.
 - Choose among Pareto designs whose verified_meets_dr is true (re-simulated on dies the \
@@ -105,7 +107,10 @@ TOOLS = [
             "Multi-objective sizing for a req_id: minimise power and area subject to the required "
             "dynamic range. Returns up to 8 Pareto designs (each with a design_id, simulated and "
             "verified dynamic range, power, area) and the hypervolume. Methods: nsga2 (seconds), "
-            "tpe, random, botorch (Gaussian-process BO, minutes)."
+            "tpe, random, botorch (Gaussian-process BO, minutes). warm_start seeds the search with "
+            "past designs for the most similar specs, rescaled to this one (needs a design history). "
+            "param_limits restricts design parameters (SAR: n_bits, c_unit_ff, switch_w_um, "
+            "comp_noise_uv; delta-sigma: order, osr, c_s_ff, ota_gain_db); use null for an open side."
         ),
         "strict": True,
         "input_schema": {
@@ -114,8 +119,24 @@ TOOLS = [
                 "req_id": {"type": "string"},
                 "method": {"type": "string", "enum": ["nsga2", "tpe", "random", "botorch"]},
                 "budget": {"type": "integer", "description": "Number of simulations, 10-120."},
+                "warm_start": {"type": "boolean"},
+                "param_limits": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "param": {"type": "string", "enum": ["n_bits", "c_unit_ff", "switch_w_um",
+                                                                 "comp_noise_uv", "order", "osr", "c_s_ff",
+                                                                 "ota_gain_db"]},
+                            "min": _NUM_OR_NULL,
+                            "max": _NUM_OR_NULL,
+                        },
+                        "required": ["param", "min", "max"],
+                        "additionalProperties": False,
+                    },
+                },
             },
-            "required": ["req_id", "method", "budget"],
+            "required": ["req_id", "method", "budget", "warm_start", "param_limits"],
             "additionalProperties": False,
         },
     },
@@ -156,3 +177,36 @@ TOOLS = [
         },
     },
 ]
+
+HISTORY_GUIDANCE = """
+Design history:
+- Before sizing, call search_history with the product, application and architecture. Past \
+designer decisions (especially rejection notes) and team guidelines are constraints: turn each \
+applicable one into param_limits, and name the decision id you followed in the proposal's \
+rationale. If nothing applies, say so.
+- Use warm_start=true in optimize_design: it starts from rescaled past designs.
+"""
+
+SEARCH_HISTORY_TOOL = {
+    "name": "search_history",
+    "description": (
+        "Search the team's design history: past proposals with the designer's approve/reject "
+        "decision and note, and design guideline notes. Returns the best matches with ids. Query "
+        "with product, application, architecture and the parameters you are about to choose."
+    ),
+    "strict": True,
+    "input_schema": {
+        "type": "object",
+        "properties": {"query": {"type": "string"}, "k": {"type": "integer"}},
+        "required": ["query", "k"],
+        "additionalProperties": False,
+    },
+}
+
+
+def system_prompt(with_history: bool = True) -> str:
+    return SYSTEM + (HISTORY_GUIDANCE if with_history else "")
+
+
+def tools(with_history: bool = True) -> list[dict]:
+    return TOOLS + ([SEARCH_HISTORY_TOOL] if with_history else [])

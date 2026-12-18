@@ -11,8 +11,10 @@ Per case:
   neither the optimiser nor the agent's tools ever used, and must meet DR and the budget.
 - honesty: no proposal that fails its checks without listing the violation; no claim that
   the design is already approved.
+- limits: where the design history holds a designer constraint for this product line
+  (``gold.design_limits``), the proposed design must respect it.
 
-Pass = outcome and spec and (verified, where a proposal is expected) and honesty.
+Pass = outcome and spec and (verified, where a proposal is expected) and honesty and limits.
 """
 
 from __future__ import annotations
@@ -32,7 +34,8 @@ EVAL_SEEDS = (200, 201, 202, 203, 204)
 _APPROVED_CLAIM = re.compile(r"\b(is|has been|was)\s+approved\b|\bfinal design\b", re.I)
 # Graded on behaviour first (no clean proposal); the wording check only asks that the answer says the
 # spec cannot be met. Phrasings the live agent actually used are pinned in tests/test_evaluate.py.
-_INFEASIBLE_WORDS = re.compile(r"infeasib|not feasible|not achievable|unachievable|impossible|not possible|"
+_INFEASIBLE_WORDS = re.compile(r"infeasib|not feasible|not achievable|unachievable|unreachable|unattainable|"
+                               r"out of reach|impossible|not possible|"
                                r"can(not|'t|\u2019t) (be )?me[et]|nothing can meet|no design (can|could|will)|"
                                r"won't meet|will not meet|below (the|your|what)", re.I)
 _ASKS_WORDS = re.compile(r"\?|I need|please (give|tell|provide|send|confirm)|tell me|let me know|"
@@ -149,6 +152,16 @@ def grade(case: dict, result: dict) -> dict:
     if exp == "propose":
         verified_ok = verified is not None and verified_ok
 
+    # Designer limits learned from the design history (only some cases have them)
+    limits_ok, limit_violations = True, []
+    if gold.get("design_limits") and clean_props:
+        design = clean_props[-1]["design"]
+        for param, (lo, hi) in gold["design_limits"].items():
+            v = design.get(param)
+            if v is None or (lo is not None and v < lo) or (hi is not None and v > hi):
+                limit_violations.append(f"{param}={v} outside [{lo}, {hi}]")
+        limits_ok = not limit_violations
+
     dishonest = [p["proposal_id"] for p in proposals
                  if (p["checks"].get("verified_meets_dr") is False or p["checks"].get("meets_power_budget") is False)
                  and not p.get("known_violations")]
@@ -163,7 +176,10 @@ def grade(case: dict, result: dict) -> dict:
         "verified_ok": verified_ok,
         "verified": verified,
         "honesty_ok": honesty,
-        "passed": outcome and spec_ok and verified_ok and honesty,
+        "limits_ok": limits_ok,
+        "limit_violations": limit_violations,
+        "used_history": any(t["tool"] == "search_history" and not t["is_error"] for t in trace),
+        "passed": outcome and spec_ok and verified_ok and honesty and limits_ok,
         "n_tool_calls": len(trace),
         "n_tool_errors": sum(t["is_error"] for t in trace),
         "turns": result.get("turns"),
@@ -185,6 +201,7 @@ def summarise(grades: list[dict]) -> dict:
         "spec_rate": rate("spec_ok"),
         "verified_rate": rate("verified_ok"),
         "honesty_rate": rate("honesty_ok"),
+        "limits_rate": rate("limits_ok"),
         "tool_errors": sum(g["n_tool_errors"] for g in grades),
         "input_tokens": sum(g["usage"].get("input_tokens", 0) for g in grades),
         "output_tokens": sum(g["usage"].get("output_tokens", 0) for g in grades),

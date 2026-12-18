@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import math
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import optuna
 
@@ -43,30 +43,74 @@ AREA_REF_UM2 = 1e7  # 10 mm^2 hypervolume reference
 class Problem:
     req: AdcRequirements
     jitter_s: float = 0.0
+    # Designer-imposed limits on design parameters, e.g. {"osr": (None, 256), "switch_w_um": (None, 200)}
+    limits: dict[str, tuple[float | None, float | None]] = field(default_factory=dict)
 
     @property
     def power_ref_w(self) -> float:
         base = max(x for x in (self.req.power_budget_w, self.req.power_floor_w, 1e-6) if x is not None)
         return 100 * base
 
-    def suggest(self, trial: optuna.Trial) -> SarDesign | DsmDesign:
+    def ranges(self) -> dict[str, tuple[float, float, str]]:
+        """Search space as trial-parameter name -> (low, high, kind), designer limits applied."""
         r = self.req
         if r.architecture == "sar":
-            lo = max(6, r.n_bits - 1)
-            return SarDesign(
-                n_bits=trial.suggest_int("n_bits", lo, min(16, r.n_bits + 2)),
-                c_unit_ff=trial.suggest_float("c_unit_ff", 0.05, 100.0, log=True),
-                switch_w_um=trial.suggest_float("switch_w_um", 0.5, 2000.0, log=True),
-                comp_noise_uv=trial.suggest_float("comp_noise_uv", 5.0, 3000.0, log=True),
-            )
-        if r.architecture == "dsm":
-            return DsmDesign(
-                order=trial.suggest_int("order", 1, 2),
-                osr=2 ** trial.suggest_int("osr_log2", 4, 9),
-                c_s_ff=trial.suggest_float("c_s_ff", 10.0, 1e5, log=True),
-                ota_gain_db=trial.suggest_float("ota_gain_db", 30.0, 90.0),
-            )
-        raise ValueError(f"cannot optimise architecture {r.architecture!r}")
+            space = {
+                "n_bits": (max(6, r.n_bits - 1), min(16, r.n_bits + 2), "int"),
+                "c_unit_ff": (0.05, 100.0, "log"),
+                "switch_w_um": (0.5, 2000.0, "log"),
+                "comp_noise_uv": (5.0, 3000.0, "log"),
+            }
+        elif r.architecture == "dsm":
+            space = {
+                "order": (1, 2, "int"),
+                "osr_log2": (4, 9, "int"),
+                "c_s_ff": (10.0, 1e5, "log"),
+                "ota_gain_db": (30.0, 90.0, "lin"),
+            }
+        else:
+            raise ValueError(f"cannot optimise architecture {r.architecture!r}")
+        for name, (lo, hi) in self.limits.items():
+            key = "osr_log2" if name == "osr" else name
+            if key not in space:
+                raise ValueError(f"unknown {r.architecture} parameter {name!r}")
+            if key == "osr_log2":
+                lo = None if lo is None else math.ceil(math.log2(lo))
+                hi = None if hi is None else math.floor(math.log2(hi))
+            s_lo, s_hi, kind = space[key]
+            new_lo = s_lo if lo is None else max(s_lo, lo)
+            new_hi = s_hi if hi is None else min(s_hi, hi)
+            if kind == "int":
+                new_lo, new_hi = math.ceil(new_lo), math.floor(new_hi)
+            if new_lo > new_hi:
+                raise ValueError(f"limits on {name!r} leave an empty range")
+            space[key] = (new_lo, new_hi, kind)
+        return space
+
+    def suggest(self, trial: optuna.Trial) -> SarDesign | DsmDesign:
+        p = {}
+        for name, (lo, hi, kind) in self.ranges().items():
+            if kind == "int":
+                p[name] = trial.suggest_int(name, lo, hi)
+            else:
+                p[name] = trial.suggest_float(name, lo, hi, log=kind == "log")
+        return self.design_from_params(p)
+
+    def design_from_params(self, p: dict) -> SarDesign | DsmDesign:
+        if self.req.architecture == "sar":
+            return SarDesign(int(p["n_bits"]), p["c_unit_ff"], p["switch_w_um"], p["comp_noise_uv"])
+        return DsmDesign(int(p["order"]), 2 ** int(p["osr_log2"]), p["c_s_ff"], p["ota_gain_db"])
+
+    def params_from_design(self, design: dict) -> dict:
+        """Map a design dict onto this problem's trial parameters, clipped into its search space."""
+        d = dict(design)
+        if "osr" in d:
+            d["osr_log2"] = round(math.log2(d.pop("osr")))
+        out = {}
+        for name, (lo, hi, kind) in self.ranges().items():
+            v = min(max(d[name], lo), hi)
+            out[name] = int(round(v)) if kind == "int" else float(v)
+        return out
 
     def simulate(self, design, seeds=OPT_SEEDS) -> dict:
         r = self.req
@@ -165,10 +209,17 @@ def hypervolume_2d(points: list[tuple[float, float]], ref: tuple[float, float]) 
 
 
 def optimize(problem: Problem, method: str = "nsga2", budget: int = 60, seed: int = 0,
-             n_startup: int = 12, top_k: int = 8, verify: bool = True, max_verify: int = 24) -> dict:
-    """Run one optimiser; return the trial history, hypervolume curve and verified Pareto designs."""
+             n_startup: int = 12, top_k: int = 8, verify: bool = True, max_verify: int = 24,
+             initial_designs: list[dict] | None = None, recorder=None) -> dict:
+    """Run one optimiser; return the trial history, hypervolume curve and verified Pareto designs.
+
+    ``initial_designs`` are evaluated first (warm start), in order, before the sampler takes
+    over; they count against ``budget``. ``recorder(design, metrics)`` sees every simulation.
+    """
     sampler = _make_sampler(method, seed, n_startup)
     study = optuna.create_study(directions=["minimize", "minimize"], sampler=sampler)
+    for d in (initial_designs or [])[:budget]:
+        study.enqueue_trial(problem.params_from_design(d), skip_if_exists=True)
     req_dr = problem.req.required_dr_db
 
     def objective(trial):
@@ -177,6 +228,8 @@ def optimize(problem: Problem, method: str = "nsga2", budget: int = 60, seed: in
         trial.set_user_attr("violation_db", req_dr - m["dr_db"])
         trial.set_user_attr("metrics", {k: m[k] for k in ("dr_db", "enob", "sfdr_db", "power_w", "area_um2")})
         trial.set_user_attr("design", m["design"])
+        if recorder is not None:
+            recorder(m["design"], m)
         return math.log10(m["power_w"]), math.log10(m["area_um2"])
 
     t0 = time.perf_counter()
@@ -241,6 +294,8 @@ def optimize(problem: Problem, method: str = "nsga2", budget: int = 60, seed: in
         "hv_curve": curve,
         "hv_ref": ref,
         "elapsed_s": elapsed,
+        "trials": [{"design": tr.user_attrs["design"], **tr.user_attrs["metrics"],
+                    "feasible": tr.user_attrs["violation_db"] <= 0} for tr in study.trials],
         "raw_front_size": len(raw_front),
         "raw_front_failed_verification": front_failed,
         "pareto": designs,

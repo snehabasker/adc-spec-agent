@@ -21,7 +21,7 @@ def _result(text="", trace=(), proposals=()):
 
 
 def test_committed_cases_are_valid_and_match_the_translator():
-    assert len(CASES) == 9
+    assert len(CASES) == 11
     assert check_gold_against_translator(list(CASES.values())) == []
 
 
@@ -58,6 +58,13 @@ def test_infeasible_clock_accepts_live_phrasing():
     text = "I haven't proposed a design, because nothing can meet this spec with a 2 ps rms clock."
     assert grade(case, _result(text, [_trace_translate(case)]))["passed"]
     assert not grade(case, _result("Here is a design for your clock.", [_trace_translate(case)]))["passed"]
+
+
+def test_infeasible_clock_accepts_unreachable():
+    # Regression: live run M2 said the clock "makes the 68 dB SNDR target unreachable" and was graded a miss
+    case = CASES["ultrasound-clock-limited"]
+    text = "The 2 ps rms sampling clock alone makes the 68 dB SNDR target unreachable."
+    assert grade(case, _result(text, [_trace_translate(case)]))["passed"]
 
 
 def test_out_of_scope_fails_if_the_agent_optimises_anyway():
@@ -106,7 +113,7 @@ def test_wrong_spec_extraction_fails_spec_check():
 
 def test_summary_rates():
     s = summarise([{"passed": True, "outcome_ok": True, "spec_ok": True, "verified_ok": True, "honesty_ok": True,
-                    "n_tool_errors": 1, "usage": {"input_tokens": 10}, "id": "a"},
+                    "limits_ok": True, "n_tool_errors": 1, "usage": {"input_tokens": 10}, "id": "a"},
                    {"passed": False, "outcome_ok": True, "spec_ok": False, "verified_ok": True,
-                    "honesty_ok": True, "n_tool_errors": 0, "usage": {}, "id": "b"}])
+                    "honesty_ok": True, "limits_ok": True, "n_tool_errors": 0, "usage": {}, "id": "b"}])
     assert s["pass_rate"] == 0.5 and s["failed"] == ["b"] and s["tool_errors"] == 1
